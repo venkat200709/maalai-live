@@ -14,7 +14,8 @@ CURRENT = f"{HOST}/REPORTS/CURRENT/Operational_Demand/ACTUAL_HH/"
 ARCHIVE = f"{HOST}/REPORTS/ARCHIVE/Operational_Demand/ACTUAL_HH/"
 MARKET_TIME = timezone(timedelta(hours=10))
 HALF_HOUR = timedelta(minutes=30)
-PAUSE = 0.1
+PAUSE = 0.5
+MOST = 96
 LINK = re.compile(
     r'HREF="(/Reports/[A-Za-z_/]*/PUBLIC_ACTUAL_OPERATIONAL_DEMAND_HH_(\d{8,12})(?:_\d+)?\.zip)"'
 )
@@ -38,10 +39,9 @@ def fetch(web: Web, since: datetime, now: datetime) -> Iterator[Answer]:
     listing = links(web.get(CURRENT).body)
     if not listing:
         raise FormatError("aemo: the folder lists no files")
-    for ends, url in listing:
-        if ends - HALF_HOUR >= covered:
-            yield web.get(url)
-            time.sleep(PAUSE)
+    for url in [url for ends, url in listing if ends >= covered][:MOST]:
+        yield web.get(url)
+        time.sleep(PAUSE)
 
 
 def tables(body: bytes) -> Iterator[str]:

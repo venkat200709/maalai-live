@@ -37,3 +37,8 @@ def test_the_future_is_rejected() -> None:
 
 def test_far_neighbours_do_not_judge() -> None:
     assert flags([30000, 48000, 31000], timedelta(hours=6)) == ["ok"] * 3
+
+
+def test_values_close_to_zero_are_judged_by_the_size_of_the_grid() -> None:
+    rows = [(START + HALF * i, value, START + HALF * 9) for i, value in enumerate([60.0, 9.0, 70.0])]
+    assert [item.flag for item in check(GRIDS["au-sa"], rows, HALF)] == ["ok"] * 3
