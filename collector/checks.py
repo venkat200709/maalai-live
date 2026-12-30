@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from collector.config import Grid
 
 SPIKE = 0.25
+FLOOR = 0.05
 NEAR = 3
 EARLY = timedelta(minutes=15)
 
@@ -25,8 +26,8 @@ def impossible(grid: Grid, measured_at: datetime, megawatts: float, received_at:
     return None
 
 
-def far(left: float, right: float) -> bool:
-    return abs(left - right) > SPIKE * max(abs(left), abs(right))
+def far(grid: Grid, left: float, right: float) -> bool:
+    return abs(left - right) > max(SPIKE * max(abs(left), abs(right)), FLOOR * grid.plausible_mw[1])
 
 
 def check(
@@ -39,6 +40,6 @@ def check(
     for before, here, after in zip(sound, sound[1:], sound[2:], strict=False):
         (t0, mw0, _), (t1, mw1, _), (t2, mw2, _) = ordered[before], ordered[here], ordered[after]
         close = t1 - t0 <= reach and t2 - t1 <= reach
-        if close and far(mw1, mw0) and far(mw1, mw2) and not far(mw0, mw2):
+        if close and far(grid, mw1, mw0) and far(grid, mw1, mw2) and not far(grid, mw0, mw2):
             flags[here] = "jumps away and back"
     return [Checked(row[0], row[1], flag or "ok") for row, flag in zip(ordered, flags, strict=True)]

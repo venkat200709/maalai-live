@@ -72,3 +72,19 @@ def test_australian_folder_is_read_in_order() -> None:
     assert len(found) == 60
     assert found[-1][0] == at(2026, 12, 30, 16)
     assert found == sorted(found)
+
+
+def test_australian_backfill_has_no_hole_between_archive_and_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(aemo, "PAUSE", 0)
+    folder = "/Reports/{}/Operational_Demand/ACTUAL_HH/PUBLIC_ACTUAL_OPERATIONAL_DEMAND_HH_{}.zip"
+    pages = {
+        aemo.ARCHIVE: [folder.format("ARCHIVE", "20261213")],
+        aemo.CURRENT: [folder.format("CURRENT", f"{stamp}_1") for stamp in ("202612192330", "202612200000")],
+    }
+
+    class Pages:
+        def get(self, url: str) -> Answer:
+            return Answer(url, "".join(f'HREF="{path}"' for path in pages.get(url, [])).encode(), SEEN)
+
+    asked = [reply.url for reply in aemo.fetch(Pages(), at(2026, 12, 14), SEEN)]  # type: ignore[arg-type]
+    assert [url[-18:] for url in asked] == ["DEMAND_HH_20261213.zip"[-18:], "_202612200000_1.zip"[-18:]]

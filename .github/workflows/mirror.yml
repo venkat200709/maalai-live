@@ -1,9 +1,6 @@
 name: mirror
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-2nrkva]
-    paths: [.github/workflows/mirror.yml]
 permissions:
   contents: write
 jobs:
