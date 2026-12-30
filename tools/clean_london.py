@@ -18,7 +18,8 @@ def main(source: Path, target: Path) -> None:
         SELECT trim(home) AS home, trim(tariff) AS tariff,
                strptime(left(read_at, 19), '%Y-%m-%d %H:%M:%S') AS read_at,
                try_cast(trim(kwh) AS DOUBLE) AS kwh,
-               strftime(strptime(left(read_at, 19), '%Y-%m-%d %H:%M:%S') - INTERVAL 30 MINUTES, '%Y-%m') AS month
+               strftime(strptime(left(read_at, 19), '%Y-%m-%d %H:%M:%S') - INTERVAL 30 MINUTES,
+                        '%Y-%m') AS month
         FROM read_csv('{source}/*.csv', header = true, auto_detect = false, columns = {COLUMNS})
     """)
     missing = database.execute("SELECT count(*) FROM readings WHERE kwh IS NULL").fetchone()
