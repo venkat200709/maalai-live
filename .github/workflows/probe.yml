@@ -1,0 +1,35 @@
+name: probe
+on:
+  push:
+    branches: [claude/project-thread-2nrkva]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - run: |
+          probe() {
+            echo "=== $1"
+            code=$(curl -sSL -m 30 --max-filesize 20000000 -A "maalai-collector/0.1 (+https://github.com/venkat200709/maalai-live)" -D h -o b -w '%{http_code} %{size_download} %{content_type} %{time_total}s' "$2") || true
+            echo "$code"; grep -iE '^(last-modified|cache-control|retry-after|etag):' h || true
+            if [ -n "$3" ]; then eval "$3" < b || true; else head -c 600 b; fi; echo
+          }
+          for h in data.elexon.co.uk www.caiso.com visualisations.aemo.com.au nemweb.com.au service.taipower.com.tw odre.opendatasoft.com apicarga.ons.org.br www.smard.de api.energy-charts.info reports-public.ieso.ca opendata.elia.be; do probe "robots $h" "https://$h/robots.txt" "head -c 300"; done
+          D=$(date -u +%F); Y=$(date -u -d yesterday +%F)
+          probe elexon "https://data.elexon.co.uk/bmrs/api/v1/demand/outturn"
+          probe elexon_range "https://data.elexon.co.uk/bmrs/api/v1/demand/outturn?settlementDateFrom=$Y&settlementDateTo=$D&format=json"
+          probe elexon_indo "https://data.elexon.co.uk/bmrs/api/v1/datasets/INDO?publishDateTimeFrom=${Y}T00:00Z&publishDateTimeTo=${D}T23:59Z&format=json"
+          probe caiso "https://www.caiso.com/outlook/current/demand.csv" "(head -4; echo ...; tail -4)"
+          probe caiso_hist "https://www.caiso.com/outlook/history/$(date -u -d yesterday +%Y%m%d)/demand.csv" "head -3"
+          probe aemo "https://visualisations.aemo.com.au/aemo/apps/api/report/ELEC_NEM_SUMMARY"
+          probe aemo5 "https://visualisations.aemo.com.au/aemo/apps/api/report/5MIN"
+          probe nemweb "https://www.nemweb.com.au/REPORTS/CURRENT/DispatchIS_Reports/" "tail -c 500"
+          probe taipower_gen "https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json"
+          probe taipower_load "https://service.taipower.com.tw/data/opendata/apply/file/d006020/001.json"
+          probe france "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr/records?order_by=date_heure%20desc&where=consommation%20is%20not%20null&limit=3"
+          probe brazil "https://apicarga.ons.org.br/prd/cargaverificada?dat_inicio=$Y&dat_fim=$D&cod_areacarga=SECO"
+          probe smard "https://www.smard.de/app/chart_data/410/DE/index_quarterhour.json" "tail -c 200"
+          probe energycharts "https://api.energy-charts.info/public_power?country=de&start=$D&end=$D"
+          probe ieso "https://reports-public.ieso.ca/public/RealtimeTotals/PUB_RealtimeTotals.xml"
+          probe elia "https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods002/records?limit=2&order_by=datetime%20desc"
