@@ -5,7 +5,7 @@ on:
       source:
         description: What to fetch and keep
         type: choice
-        options: [london, tariffs, sceaux, weather]
+        options: [london, london-clean, tariffs, sceaux, weather]
         default: london
 permissions:
   contents: write
@@ -41,8 +41,36 @@ jobs:
           printf '%s\n' "Unchanged copy of the partitioned file from SmartMeter Energy Consumption Data in London Households, kept in case the source goes away." "" "Source: UK Power Networks, Low Carbon London, published on the London Datastore under CC BY 4.0." "" "$SOURCE" > notes.md
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target main --title "London smart meters, source file" --notes-file notes.md
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber london-smart-meters-partitioned.zip london-smart-meters-partitioned.zip.sha256
+  london-clean:
+    if: inputs.source == 'london-clean'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: london-smart-meters-clean
+      SOURCE: 149a6a9c43c622fd0a14b7d11be055665317d3018d9fb7e1043bd51420bfaea5
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet 'duckdb>=1.4,<2' pytz
+      - name: Get the source file
+        run: |
+          gh release download london-smart-meters-source -R "$GITHUB_REPOSITORY" -p '*.zip' -O source.zip
+          echo "$SOURCE  source.zip" | sha256sum --check
+          unzip -q -j source.zip -d source && rm source.zip
+      - name: Clean it and compare with the totals from Spark
+        run: python tools/clean_london.py source clean
+      - name: Keep it as a release file
+        run: |
+          cp tools/london-clean-readme.txt clean/README.txt
+          (cd clean && zip -q -0 ../london-readings-clean.zip README.txt *.parquet)
+          sha256sum london-readings-clean.zip | tee london-readings-clean.zip.sha256; ls -l london-readings-clean.zip
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target main --title "London smart meters, clean table" --notes-file tools/london-clean-readme.txt
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber london-readings-clean.zip london-readings-clean.zip.sha256
   small:
-    if: inputs.source != 'london'
+    if: "!startsWith(inputs.source, 'london')"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
