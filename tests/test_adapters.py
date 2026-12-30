@@ -1,0 +1,74 @@
+import contextlib
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+from collector.adapters import ADAPTERS, aemo, caiso
+from collector.adapters.base import FormatError
+from collector.web import Answer
+
+SAMPLES = Path(__file__).parent.parent / "samples"
+SEEN = datetime(2026, 12, 30, 16, 40, tzinfo=UTC)
+
+
+def at(*parts: int) -> datetime:
+    return datetime(*parts, tzinfo=UTC)
+
+
+def answer(name: str, url: str = "https://example.org/x", modified: datetime | None = None) -> Answer:
+    return Answer(url, (SAMPLES / name).read_bytes(), SEEN, modified)
+
+
+CASES = {
+    "elexon": (answer("elexon_outturn.json"), "GB", at(2026, 12, 30, 16), 34656, 81),
+    "caiso": (answer("caiso_demand.csv", modified=at(2026, 12, 30, 16, 23, 43)), "CAISO", None, None, None),
+    "aemo": (answer("aemo_operational_demand.zip"), "NSW1", at(2026, 12, 30, 15, 30), 6981, 5),
+    "taipower": (answer("taipower_load.json"), "TW", at(2026, 12, 30, 16, 20), 26049, 1),
+    "eco2mix": (answer("eco2mix.json"), "FR", at(2026, 12, 30, 16, 15), 59325, None),
+    "ons": (answer("ons_seco.json"), "SECO", at(2026, 12, 30, 16), 61029.055, 75),
+}
+
+
+@pytest.mark.parametrize("source", CASES)
+def test_recorded_sample_keeps_its_meaning(source: str) -> None:
+    sample, key, moment, megawatts, count = CASES[source]
+    values = ADAPTERS[source].parse(sample)
+    assert values
+    assert all(value.measured_at.utcoffset() is not None for value in values)
+    assert all(value.measured_at <= SEEN for value in values)
+    assert count is None or len(values) == count
+    if moment:
+        assert [v.megawatts for v in values if v.key == key and v.measured_at == moment] == [megawatts]
+
+
+@pytest.mark.parametrize("source", ADAPTERS)
+@pytest.mark.parametrize("body", [b"<html>Service moved</html>", b"{}", b'[{"a": 1}]', b"\xff\xfe"])
+def test_changed_format_is_reported(source: str, body: bytes) -> None:
+    broken = Answer("https://example.org/x", body, SEEN, SEEN)
+    with contextlib.suppress(FormatError):
+        assert ADAPTERS[source].parse(broken) == []
+
+
+def test_california_day_starts_at_local_midnight() -> None:
+    values = ADAPTERS["caiso"].parse(answer("caiso_demand.csv", modified=at(2026, 12, 30, 16, 23, 43)))
+    assert values[0].measured_at == at(2026, 12, 30, 8)
+    assert values[0].megawatts == 22941
+
+
+def test_california_file_written_just_after_midnight_belongs_to_the_old_day() -> None:
+    late = answer("caiso_demand.csv", modified=at(2026, 12, 31, 8, 4))
+    assert caiso.day_of(late).isoformat() == "2026-12-30"
+
+
+def test_california_repeated_hour_is_left_out() -> None:
+    autumn = datetime(2026, 11, 1).date()
+    assert caiso.on_clock(autumn, "01:30") is None
+    assert caiso.on_clock(autumn, "02:00") == at(2026, 11, 1, 10)
+
+
+def test_australian_folder_is_read_in_order() -> None:
+    found = aemo.links((SAMPLES / "aemo_listing.html").read_bytes())
+    assert len(found) == 60
+    assert found[-1][0] == at(2026, 12, 30, 16)
+    assert found == sorted(found)

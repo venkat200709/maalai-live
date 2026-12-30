@@ -1,0 +1,40 @@
+[project]
+name = "maalai-collector"
+version = "0.1.0"
+description = "Collects live electricity demand from public grid data"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+  "httpx==0.28.1",
+  "pyarrow==27.0.0",
+  "pyyaml==6.0.5",
+  "holidays>=0.80,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "ruff", "mypy", "types-PyYAML"]
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["collector*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PT"]
+
+[tool.mypy]
+strict = true
+packages = ["collector"]
+
+[[tool.mypy.overrides]]
+module = ["pyarrow.*", "holidays.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
