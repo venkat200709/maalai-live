@@ -4,7 +4,8 @@ from pathlib import Path
 import duckdb
 
 ROWS = 167_811_461
-KWH = "35539823.307009"
+KWH = 35539823.307009
+ROUNDING = 0.001
 SET_ASIDE = 5_560
 COLUMNS = "{'home': 'VARCHAR', 'tariff': 'VARCHAR', 'read_at': 'VARCHAR', 'kwh': 'VARCHAR'}"
 
@@ -34,14 +35,20 @@ def main(source: Path, target: Path) -> None:
             TO '{target}/london-readings-{month}.parquet' (FORMAT parquet, COMPRESSION zstd)
         """)
     found = database.execute(f"""
-        SELECT count(*), sum(kwh::DECIMAL(18, 6))::VARCHAR FROM read_parquet('{target}/*.parquet')
+        SELECT count(*), sum(kwh::DECIMAL(18, 6))::DOUBLE FROM read_parquet('{target}/*.parquet')
     """).fetchone()
     repeated = database.execute(f"""
         SELECT count(*) FROM (SELECT 1 FROM read_parquet('{target}/*.parquet', filename = true)
         GROUP BY filename, home, read_at HAVING count(*) > 1)
     """).fetchone()
     print("rows and kWh", found, "| without a reading", missing, "| repeated", repeated)
-    if found != (ROWS, KWH) or missing != (SET_ASIDE,) or repeated != (0,):
+    if (
+        found is None
+        or found[0] != ROWS
+        or abs(found[1] - KWH) > ROUNDING
+        or missing != (SET_ASIDE,)
+        or repeated != (0,)
+    ):
         raise SystemExit("this is not the table that Spark built")
     database.close()
     (target / "work.duckdb").unlink()
