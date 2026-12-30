@@ -1,10 +1,17 @@
 name: mirror
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: What to fetch and keep
+        type: choice
+        options: [london, tariffs, sceaux, weather]
+        default: london
 permissions:
   contents: write
 jobs:
   london:
+    if: inputs.source == 'london'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -34,3 +41,36 @@ jobs:
           printf '%s\n' "Unchanged copy of the partitioned file from SmartMeter Energy Consumption Data in London Households, kept in case the source goes away." "" "Source: UK Power Networks, Low Carbon London, published on the London Datastore under CC BY 4.0." "" "$SOURCE" > notes.md
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target main --title "London smart meters, source file" --notes-file notes.md
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber london-smart-meters-partitioned.zip london-smart-meters-partitioned.zip.sha256
+  small:
+    if: inputs.source != 'london'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE: ${{ inputs.source }}
+      AGENT: "maalai-live (+https://github.com/${{ github.repository }})"
+    steps:
+      - name: Fetch
+        run: |
+          case "$SOURCE" in
+            tariffs)
+              TAG=london-prices-source; FILE=london-prices-2013.xlsx; TITLE="London price signals of 2013, source file"
+              URL="https://data.london.gov.uk/download/vqm0d/14855047-44c2-4856-8a48-e5649200e6ce/Tariffs.xlsx"
+              CREDIT="UK Power Networks, Low Carbon London, published on the London Datastore under CC BY 4.0. Unchanged copy." ;;
+            sceaux)
+              TAG=sceaux-home-source; FILE=sceaux-home-power.zip; TITLE="One home in Sceaux, source file"
+              URL="https://archive.ics.uci.edu/static/public/235/individual+household+electric+power+consumption.zip"
+              CREDIT="Hebrail, G. and Berard, A. (2006). Individual Household Electric Power Consumption. UCI Machine Learning Repository, https://doi.org/10.24432/C58K54, CC BY 4.0. Unchanged copy." ;;
+            weather)
+              TAG=london-weather-source; FILE=london-weather-hourly.json; TITLE="London weather by the hour, source file"
+              URL="https://archive-api.open-meteo.com/v1/archive?latitude=51.51&longitude=-0.13&start_date=2011-11-01&end_date=2014-03-31&models=era5_seamless&timezone=GMT&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,cloud_cover,wind_speed_10m,shortwave_radiation"
+              CREDIT="Weather data by Open-Meteo.com, CC BY 4.0, from ERA5 and ERA5-Land. Contains modified Copernicus Climate Change Service information. Neither the European Commission nor ECMWF is responsible for its use. Unchanged answer to one request." ;;
+          esac
+          curl -fsSL --retry 3 --retry-delay 20 -A "$AGENT" -o "$FILE" "$URL"
+          sha256sum "$FILE" | tee "$FILE.sha256"; ls -l "$FILE"; head -c 300 "$FILE" | strings | head -5
+          printf '%s\n' "$CREDIT" "" "$URL" > notes.md
+          printf 'TAG=%s\nFILE=%s\nTITLE=%s\n' "$TAG" "$FILE" "$TITLE" >> "$GITHUB_ENV"
+      - name: Keep it as a release file
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target main --title "$TITLE" --notes-file notes.md
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$FILE" "$FILE.sha256"
