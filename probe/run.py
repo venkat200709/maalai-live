@@ -42,7 +42,7 @@ def one(line):
             if mode=="text":
                 t=html.unescape(re.sub(r"<[^>]+>"," ",re.sub(r"(?s)<(script|style).*?</\1>"," ",t)))
             t=re.sub(r"\s+"," ",t)
-            return h+t[:1500]+(" ...... "+t[-1500:] if len(t)>3000 else t[1500:])
+            return h+t[:1100]+(" ...... "+t[-900:] if len(t)>2000 else t[1100:])
     except Exception as e: return f"### {name} ERR {type(e).__name__} {str(e)[:100]}"
 with ThreadPoolExecutor(12) as p:
     for o in p.map(one,[l.strip() for l in open(sys.argv[1]) if l.strip()]): print(o)
