@@ -1,0 +1,39 @@
+name: mirror
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-2nrkva]
+    paths: [.github/workflows/mirror.yml]
+permissions:
+  contents: write
+jobs:
+  london:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: london-smart-meters-source
+    steps:
+      - name: Find and download the partitioned file
+        run: |
+          curl -fsSL --retry 3 -o dataset.json "https://data.london.gov.uk/api/dataset/smartmeter-energy-use-data-in-london-households"
+          python3 - <<'PY'
+          import json, os
+          data = json.load(open("dataset.json"))
+          print(data.get("title"), "| licence:", data.get("licence") or data.get("license"))
+          resources = data["resources"]
+          resources = resources.values() if isinstance(resources, dict) else resources
+          for r in resources:
+              print(r.get("title"), r.get("url"), r.get("check_size"), r.get("check_hash"))
+          chosen = [r["url"] for r in resources if "partition" in (r.get("title", "") + r["url"]).lower()]
+          open(os.environ["GITHUB_ENV"], "a").write(f"SOURCE={chosen[0]}\n")
+          PY
+      - run: |
+          curl -fsSL --retry 3 -o london-smart-meters-partitioned.zip "$SOURCE"
+          sha256sum london-smart-meters-partitioned.zip | tee london-smart-meters-partitioned.zip.sha256
+          ls -l; unzip -l london-smart-meters-partitioned.zip | head -8; unzip -l london-smart-meters-partitioned.zip | tail -2
+      - name: Keep it as a release file
+        run: |
+          printf '%s\n' "Unchanged copy of the partitioned file from SmartMeter Energy Consumption Data in London Households, kept in case the source goes away." "" "Source: UK Power Networks, Low Carbon London, published on the London Datastore under CC BY 4.0." "" "$SOURCE" > notes.md
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target main --title "London smart meters, source file" --notes-file notes.md
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber london-smart-meters-partitioned.zip london-smart-meters-partitioned.zip.sha256
