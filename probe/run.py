@@ -1,17 +1,36 @@
-import re, sys, httpx
+import re, sys, httpx, html
 from concurrent.futures import ThreadPoolExecutor
 A="maalai-collector/0.1 (+https://github.com/venkat200709/maalai-live)"
-N=int(sys.argv[2]) if len(sys.argv)>2 else 500
+KEY=re.compile(r"licen[cs]|copyright|reproduc|republish|permission|re-?use|commercial|attribution|redistribut|reutiliz|derechos|autoriz|引用|転載|複製|無断|二次利用|著作権",re.I)
 def one(line):
-    name,url=line.split(" ",1)
+    mode,name,url=line.split(" ",2)
+    body=None
+    if " POST " in url: url,body=url.split(" POST ")
     try:
-        with httpx.stream("GET",url,follow_redirects=True,timeout=25,headers={"User-Agent":A}) as r:
+        with httpx.stream("POST" if body else "GET",url,content=body,follow_redirects=True,timeout=30,headers={"User-Agent":A}|({"Content-Type":"application/json"} if body else {})) as r:
             b=b""
             for c in r.iter_bytes():
                 b+=c
-                if len(b)>400000: break
+                if len(b)>3000000: break
             t=b.decode(r.charset_encoding or "utf-8","replace")
-            return f"### {name} {r.status_code} {len(b)} {r.headers.get('content-type')} {r.url}\n"+re.sub(r"\s+"," ",t[:N])
+            if mode.startswith("sj"): t=b.decode("cp932","replace")
+            h=f"### {name} {r.status_code} {len(b)} {r.headers.get('content-type')} {r.url}\n"
+            if r.status_code!=200: return h+t[:150].replace("\n"," ")
+            if mode=="terms":
+                t=html.unescape(re.sub(r"<[^>]+>"," ",re.sub(r"(?s)<(script|style).*?</\1>"," ",t))); t=re.sub(r"\s+"," ",t)
+                out=[];last=-1
+                for m in KEY.finditer(t):
+                    if m.start()<last: continue
+                    out.append(t[max(0,m.start()-160):m.start()+260]); last=m.start()+260
+                return h+" || ".join(out)[:2600]
+            if mode=="js":
+                u=sorted(set(re.findall(r"""["'(]([^"'()\s<>]*(?:api|json|csv|ajax|svc|ashx|\.js|demand|load|carga|demanda|xlsx)[^"'()\s<>]*)["')]""",t,re.I)))
+                u=[x for x in u if not re.search(r"google|jquery|bootstrap|fontawesome|wp-includes|polyfill|cookie",x)]
+                return h+" ".join(u)[:2600]
+            if mode=="text":
+                t=html.unescape(re.sub(r"<[^>]+>"," ",re.sub(r"(?s)<(script|style).*?</\1>"," ",t)))
+            t=re.sub(r"[ \t\r\f]+"," ",t); 
+            return h+t[:900]+(" ...... "+t[-500:] if len(t)>1400 else t[900:])
     except Exception as e: return f"### {name} ERR {type(e).__name__} {str(e)[:100]}"
 with ThreadPoolExecutor(12) as p:
     for o in p.map(one,[l.strip() for l in open(sys.argv[1]) if l.strip()]): print(o)

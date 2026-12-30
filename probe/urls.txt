@@ -1,114 +1,99 @@
-ec_de https://api.energy-charts.info/public_power?country=de&start=2026-12-30&end=2026-12-30
-ec_robots https://api.energy-charts.info/robots.txt
-ec_openapi https://api.energy-charts.info/openapi.json
-nyiso https://mis.nyiso.com/public/csv/pal/20261230pal.csv
-miso https://public-api.misoenergy.org/api/RealTimeTotalLoad
-miso_robots https://public-api.misoenergy.org/robots.txt
-isone https://www.iso-ne.com/ws/wsclient?_nstmp_requestType=url&_nstmp_requestUrl=/fiveminutesystemload/current
-ercot https://www.ercot.com/api/1/services/read/dashboards/loadForecastVsActual.json
-ercot_terms https://www.ercot.com/help/terms
-spp https://portal.spp.org/file-browser-api/download/real-time-balancing-market
-spp2 https://marketplace.spp.org/chart-api/load-forecast/asChart
-pjm https://api.pjm.com/api/v1/inst_load
-nz https://www.transpower.co.nz/system-operator/live-system-and-market-data/live-load-data
-nz2 https://www.transpower.co.nz/power-system-live-data
-kr https://openapi.kpx.or.kr/sukub.do
-kr2 https://openapi.kpx.or.kr/downloadSukubCSV.do
-th https://www.sothailand.com/sysgen/egat/
-my https://www.gso.org.my/SystemData/SystemDemand.aspx
-sg https://www.emcsg.com/ChartServer/blue/ticker
-sg2 https://www.nems.emcsg.com/api/sitecore/DataSync/PriceTicker
-za https://www.eskom.co.za/dataportal/demand-side/system-hourly-actual-and-forecasted-demand/
-wa https://data.wa.aemo.com.au/public/infographics/operational-demand/
-wem https://data.wa.aemo.com.au/datafiles/operational-demand/
-fi https://data.fingrid.fi/api/datasets/193/data/latest
-no https://driftsdata.statnett.no/restapi/Load/GetConsumptionLatest
-no2 https://driftsdata.statnett.no/restapi/ProductionConsumption/GetLatestDetailedOverview
-dk https://api.energidataservice.dk/dataset/PowerSystemRightNow?limit=2
-dk2 https://api.energidataservice.dk/dataset/ProductionConsumptionSettlement?limit=3
-be https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods002/records?limit=2&order_by=datetime%20desc
-be2 https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods003/records?limit=2&order_by=datetime%20desc
-ee https://dashboard.elering.ee/api/system
-es https://demanda.ree.es/WSvisionaMovilesPeninsulaRest/resources/demandaGeneracionPeninsula?curva=NACIONAL&fecha=2026-12-30
-es2 https://apidatos.ree.es/en/datos/demanda/demanda-tiempo-real?start_date=2026-12-30T00:00&end_date=2026-12-30T23:59&time_trunc=hour
-pt https://datahub.ren.pt/service/Electricity/ProductionBreakdown/1266?culture=en-GB&dayToSearchString=639000000000000000&useTitleSpaceDisclaimer=false
-ie https://www.smartgriddashboard.com/api/chart/?region=ROI&chartType=demand&dateRange=day&dateFrom=30-Dec-2026%2000:00&dateTo=30-Dec-2026%2023:59&areas=demandactual
-ie2 https://www.smartgriddashboard.com/DashboardService.svc/data?area=demandactual&region=ROI&datefrom=30-Dec-2026+00:00&dateto=30-Dec-2026+23:59
-pl https://api.raporty.pse.pl/api/kse-load?$filter=business_date%20eq%20'2026-12-30'
-cz https://www.ceps.cz/en/all-data
-ch https://www.swissgrid.ch/en/home/operation/grid-data/current-data.html
-nl https://api.ned.nl/v1/utilizations
-ro https://www.transelectrica.ro/sen-filter
-bg https://www.eso.bg/api/rabota_na_EEC_json.php
-ge https://gse.com.ge/apps/gsebackend/rest/map
-md https://moldelectrica.md/utils/load5.php
-ua https://ua.energy/wp-json/wp/v2/pages?per_page=1
-tr https://seffaflik.epias.com.tr/electricity-service/technical/en/index.html
-is https://amper.landsnet.is/generation/api/Values
-fo https://www.sev.fo/api/realtimemap/now
-cy https://tsoc.org.cy/electrical-system/total-daily-system-generation-on-the-transmission-system/
-il https://www.noga-iso.co.il/en/
-gcc https://www.gccia.com.sa/
-ru https://br.so-ups.ru/webapi/api/CommonInfo/PowerGeneration?priceZone[]=-1&startDate=2026.12.29&endDate=2026.12.30
-kz https://www.kegoc.kz/en/
-bd https://erp.powergrid.gov.bd/web/generations/view_generations
-lk https://www.ceb.lk/
-pk https://www.ntdc.gov.pk/
-np https://www.nea.org.np/
-vn https://www.nsmo.vn/
-ph https://www.iemop.ph/market-data/
-id https://www.pln.co.id/
-ar https://api.cammesa.com/demanda-svc/demanda/ObtieneDemandaYTemperaturaRegion?id_region=1002
-cl https://www.coordinador.cl/operacion/graficos/operacion-real/demanda-real/
-pe https://www.coes.org.pe/Portal/portalinformacion/Demanda
-co https://servapibi.xm.com.co/hourly
-uy https://pronos.adme.com.uy/gpf.php
-bo https://www.cndc.bo/gene/index.php
-ec https://www.cenace.gob.ec/info-operativa/InformacionOperativa.htm
-cr https://apps.grupoice.com/CenceWeb/data/sen/json/DemandaMW?inicio=20261230&fin=20261230
-pa https://sitr.cnd.com.pa/m/pub/gen.html
-gt https://wl12.amm.org.gt/GraficaPW/graficaCombustible?dt=30/12/2026
-sv https://estadistico.ut.com.sv/OperacionDiaria.aspx
-hn https://www.enteoperador.org/wp-content/themes/generatepress_child/data-sri/sri_ente.json
-ni https://www.cndc.org.ni/graficos/graficaGeneracion_Tipo_TReal.php
-do https://apps.oc.org.do/reportesgraficos/reportepostdespacho.aspx
-mx https://www.cenace.gob.mx/GraficaDemanda.aspx
-ab https://aeso-portal.powerappsportals.com/
-ab2 http://ets.aeso.ca/ets_web/ip/Market/Reports/CSDReportServlet
-qc https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets/demande-electricite-quebec/records?limit=2
-nb https://tso.nbpower.com/Public/en/SystemInformation_realtime.asp
-ns https://www.nspower.ca/library/CurrentLoad/CurrentMix.json
-bc https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/balancing-authority-load-data.html
-pr https://operationdata.prepa.pr.gov/dataSource.js
-aw https://www.webaruba.com/renewable-energy-dashboard/app/rest/results.json
-ng https://www.niggrid.org/
-ng2 https://nerc.gov.ng/
-ke https://www.kplc.co.ke/
-gh https://gridcogh.com/
-na https://www.nampower.com.na/Scada.aspx
-eg https://www.eehc.gov.eg/
-ma http://www.one.org.ma/
-dz https://www.sonelgaz.dz/
-tn https://www.steg.com.tn/
-zm https://www.zesco.co.zm/
-gf https://opendata-guyane.edf.fr/api/explore/v2.1/catalog/datasets?limit=50&select=dataset_id
-re https://opendata-reunion.edf.fr/api/explore/v2.1/catalog/datasets?limit=50&select=dataset_id
-gp https://opendata-guadeloupe.edf.fr/api/explore/v2.1/catalog/datasets?limit=50&select=dataset_id
-mq https://opendata-martinique.edf.fr/api/explore/v2.1/catalog/datasets?limit=50&select=dataset_id
-corse https://opendata-corse.edf.fr/api/explore/v2.1/catalog/datasets?limit=50&select=dataset_id
-jp_kansai https://www.kansai-td.co.jp/yamasou/juyo1_kansai.csv
-jp_chubu https://powergrid.chuden.co.jp/denki_yoho_content_data/juyo_cepco003.csv
-jp_tohoku https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_20261230.csv
-jp_hokkaido https://denkiyoho.hepco.co.jp/area/data/juyo_01_20261230.csv
-jp_hokuriku https://www.rikuden.co.jp/nw/denki-yoho/csv/juyo_05_20261230.csv
-jp_chugoku https://www.energia.co.jp/nw/jukyuu/sys/juyo_07_20261230.csv
-jp_shikoku https://www.yonden.co.jp/nw/denkiyoho/juyo_shikoku.csv
-jp_kyushu https://www.kyuden.co.jp/td_power_usages/csv/juyo-hourly-20261230.csv
-jp_okinawa https://www.okiden.co.jp/denki2/juyo_10_20261230.csv
-owid https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-codebook.csv
-ember https://files.ember-energy.org/public-downloads/yearly_full_release_long_format.csv
-ember_m https://files.ember-energy.org/public-downloads/monthly_full_release_long_format.csv
-entsoe https://transparency.entsoe.eu/
-entsoe_new https://web-api.tp.entsoe.eu/api
-eia https://www.eia.gov/electricity/gridmonitor/
-eia2 https://www.eia.gov/opendata/bulk/EBA.zip
+raw eia_api https://www.eia.gov/electricity/930-api/region_data/series_data?type[0]=D&respondent[0]=PJM&respondent[1]=ERCO&start=12302026%2000:00:00&end=12302026%2023:59:59&frequency=hourly&timezone=UTC&limit=10000&offset=0
+raw eia_six https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_2026_Jul_Dec.csv
+raw eia_robots https://www.eia.gov/robots.txt
+raw eia_resp https://www.eia.gov/electricity/930-api/respondents/data?type[0]=BA&type[1]=BR
+terms eia_terms https://www.eia.gov/about/copyrights_reuse.php
+raw spp https://portal.spp.org/chart-api/load-forecast/asChart
+terms spp_terms https://www.spp.org/terms-of-use/
+terms ercot_terms https://www.ercot.com/help/terms
+terms miso_terms https://www.misoenergy.org/legal/terms-of-use/
+terms isone_terms https://www.iso-ne.com/legal-privacy
+terms nyiso_terms https://www.nyiso.com/legal-notice
+terms no_terms https://www.statnett.no/en/for-stakeholders-in-the-power-industry/data-from-the-power-system/
+raw no_det https://driftsdata.statnett.no/restapi/ProductionConsumption/GetLatestDetailedOverview?countryCode=en
+raw no_swagger https://driftsdata.statnett.no/restapi/
+terms dk_terms https://www.energidataservice.dk/terms-and-conditions
+raw dk_meta https://api.energidataservice.dk/meta/dataset/PowerSystemRightNow
+raw dk_cons https://api.energidataservice.dk/dataset/ConsumptionIndustry?limit=1
+raw dk_meta2 https://api.energidataservice.dk/dataset/ElectricityProdex5MinRealtime?limit=2
+raw be_meta https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods002
+raw be_meas https://opendata.elia.be/api/explore/v2.1/catalog/datasets/ods002/records?limit=3&where=measured%20is%20not%20null&order_by=datetime%20desc
+terms ee_terms https://dashboard.elering.ee/assets/api-doc.html
+raw ee https://dashboard.elering.ee/api/system/latest
+terms ee_terms2 https://elering.ee/en/terms-use
+terms es_terms https://www.ree.es/en/legal-notice
+terms es_terms2 https://www.ree.es/en/apidatos
+raw es_robots https://apidatos.ree.es/robots.txt
+raw es_sys https://apidatos.ree.es/en/datos/demanda/demanda-tiempo-real?start_date=2026-12-30T00:00&end_date=2026-12-30T23:59&time_trunc=hour&geo_trunc=electric_system&geo_limit=canarias&geo_ids=8742
+terms ie_terms https://www.smartgriddashboard.com/
+terms ie_terms2 https://www.eirgrid.ie/legal-disclaimer
+terms ie_terms3 https://www.eirgrid.ie/disclaimer
+raw ni https://www.smartgriddashboard.com/api/chart/?region=NI&chartType=demand&dateRange=day&dateFrom=30-Dec-2026%2000:00&dateTo=30-Dec-2026%2023:59&areas=demandactual
+terms pl_terms https://raporty.pse.pl/
+terms pl_terms2 https://www.pse.pl/web/pse-eng/copyrights
+raw pl_robots https://api.raporty.pse.pl/robots.txt
+terms ro_terms https://www.transelectrica.ro/web/tel/termeni-si-conditii
+raw ro https://www.transelectrica.ro/sen-filter
+raw cr https://apps.grupoice.com/CenceWeb/data/sen/json/DemandaMW?inicio=20261230&fin=20261230
+terms cr_terms https://apps.grupoice.com/CenceWeb/CenceMain.jsf
+raw ar_reg https://api.cammesa.com/demanda-svc/demanda/RegionesDemanda
+terms ar_terms https://cammesaweb.cammesa.com/terminos-y-condiciones/
+raw co https://servapibi.xm.com.co/hourly POST {"MetricId":"DemaReal","StartDate":"2026-12-22","EndDate":"2026-12-28","Entity":"Sistema","Filter":[]}
+terms co_terms https://www.xm.com.co/terminos-y-condiciones
+js cl https://www.coordinador.cl/operacion/graficos/operacion-real/demanda-real/
+terms cl_terms https://www.coordinador.cl/terminos-y-condiciones/
+js pe https://www.coes.org.pe/Portal/portalinformacion/Demanda
+js mx https://www.cenace.gob.mx/GraficaDemanda.aspx
+text mx2 https://www.cenace.gob.mx/GraficaDemanda.aspx
+js uy https://pronos.adme.com.uy/gpf.php
+terms uy_terms https://adme.com.uy/
+js pa https://sitr.cnd.com.pa/m/pub/gen.html
+text ab2 http://ets.aeso.ca/ets_web/ip/Market/Reports/CSDReportServlet
+terms ab_terms https://www.aeso.ca/legal/
+raw qc_meta https://donnees.hydroquebec.com/api/explore/v2.1/catalog/datasets/demande-electricite-quebec
+text nb https://tso.nbpower.com/Public/en/SystemInformation_realtime.asp
+js bc https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/balancing-authority-load-data.html
+raw pr https://operationdata.prepa.pr.gov/dataSource.js
+raw fo https://www.sev.fo/api/realtimemap/now
+js ng https://www.niggrid.org/
+text ng1 https://www.niggrid.org/
+js za https://www.eskom.co.za/dataportal/demand-side/system-hourly-actual-and-forecasted-demand/
+terms za_terms https://www.eskom.co.za/dataportal/
+js nz https://www.transpower.co.nz/system-operator/live-system-and-market-data/live-load-data
+text nz1 https://www.transpower.co.nz/system-operator/live-system-and-market-data/consolidated-live-data
+terms nz_terms https://www.transpower.co.nz/terms-use
+terms wa_terms https://data.wa.aemo.com.au/
+raw wa_dir https://data.wa.aemo.com.au/public/market-data/wemde/
+raw wa_dir2 https://data.wa.aemo.com.au/public/public-data/datafiles/operational-demand/operational-demand-2026.csv
+js ge https://gse.com.ge/
+js il https://www.noga-iso.co.il/en/
+js gcc https://gccia.com.sa/
+js th https://www.sothailand.com/sysgen
+js ph https://www.iemop.ph/the-market/market-data/
+terms ph_terms https://www.iemop.ph/terms-of-use/
+js lk https://www.ceb.lk/
+js cz https://www.ceps.cz/en/all-data
+raw cz_ws https://www.ceps.cz/_layouts/CepsData.asmx
+js ch https://www.swissgrid.ch/en/home/operation/grid-data/current-data.html
+js gt https://www.amm.org.gt/portal/
+js sv https://estadistico.ut.com.sv/OperacionDiaria.aspx
+raw edf https://opendata-reunion.edf.fr/api/explore/v2.1/catalog/datasets?limit=30
+raw edf2 https://opendata-reunion.edf.fr/api/explore/v2.0/catalog/datasets
+js edf3 https://opendata-reunion.edf.fr/explore/
+terms jp_kansai https://www.kansai-td.co.jp/yamasou/index.html
+terms jp_chubu https://powergrid.chuden.co.jp/denkiyoho/
+terms jp_chubu2 https://powergrid.chuden.co.jp/rules/
+terms jp_tohoku https://setsuden.nw.tohoku-epco.co.jp/graph.html
+terms jp_tohoku2 https://nw.tohoku-epco.co.jp/site/
+terms jp_hokkaido https://denkiyoho.hepco.co.jp/area_forecast.html
+terms jp_hokkaido2 https://www.hepco.co.jp/network/info/site_use.html
+terms jp_hokuriku https://www.rikuden.co.jp/nw/denki-yoho/index.html
+terms jp_hokuriku2 https://www.rikuden.co.jp/nw_site/index.html
+terms jp_chugoku https://www.energia.co.jp/nw/jukyuu/
+terms jp_chugoku2 https://www.energia.co.jp/nw/site/
+terms jp_kyushu https://www.kyuden.co.jp/td_power_usages/pc.html
+terms jp_kyushu2 https://www.kyuden.co.jp/td_site.html
+raw ember_y https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_yearly_global.csv
+raw ember_m https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_monthly_global.csv
+terms ember_t https://ember-energy.org/creative-commons/
+raw owid https://raw.githubusercontent.com/owid/energy-data/master/README.md
