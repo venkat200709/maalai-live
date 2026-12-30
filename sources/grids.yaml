@@ -1,0 +1,94 @@
+sources:
+  elexon:
+    name: Elexon Insights
+    address: https://data.elexon.co.uk/bmrs/api/v1/demand/outturn
+    interval_minutes: 30
+    unit: MW
+    licence: Elexon BSC Public Data Licence
+    licence_url: https://elexon.co.uk/?p=181902
+    credit: Contains BSC information that is available from Elexon at no charge under the Elexon Public Data Licence
+    republish: true
+    terms_note: The licence page names BSC information, not this endpoint, and limits some data items to trading purposes. To be confirmed with Elexon's data catalogue in phase 4.
+    proven: 2026-12-30
+  caiso:
+    name: California ISO
+    address: https://www.caiso.com/outlook/current/demand.csv
+    interval_minutes: 5
+    unit: MW
+    licence: California ISO website terms of use
+    licence_url: https://www.caiso.com/Pages/Legal.aspx
+    credit: Data from the California ISO
+    republish: true
+    terms_note: Use is allowed as a public service when notices are kept and the California ISO is credited.
+    proven: 2026-12-30
+  aemo:
+    name: Australian Energy Market Operator
+    address: https://www.nemweb.com.au/REPORTS/CURRENT/Operational_Demand/ACTUAL_HH/
+    interval_minutes: 30
+    unit: MW
+    licence: AEMO general copyright permission, any purpose with attribution
+    licence_url: https://aemo.com.au/privacy-and-legal-notices/copyright-permissions
+    credit: Source AEMO
+    republish: true
+    terms_note: The robots file answers with a browser challenge, the report folders do not.
+    proven: 2026-12-30
+  taipower:
+    name: Taiwan Power Company
+    address: https://service.taipower.com.tw/data/opendata/apply/file/d006020/001.json
+    interval_minutes: 10
+    unit: 10 MW
+    licence: Taiwan Open Government Data License 1.0
+    licence_url: https://data.gov.tw/dataset/162595
+    credit: Taiwan Power Company, Open Government Data License 1.0
+    republish: true
+    terms_note: Only the current value is offered, so a missed run cannot be filled.
+    proven: 2026-12-30
+  eco2mix:
+    name: RTE éCO2mix through ODRÉ
+    address: https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr/exports/json
+    interval_minutes: 15
+    unit: MW
+    licence: Licence Ouverte 2.0
+    licence_url: https://www.data.gouv.fr/datasets/donnees-eco2mix-nationales-temps-reel-1
+    credit: RTE, éCO2mix, Licence Ouverte 2.0
+    republish: true
+    terms_note: Real-time values are later replaced by consolidated ones.
+    proven: 2026-12-30
+  ons:
+    name: Operador Nacional do Sistema Elétrico
+    address: https://apicarga.ons.org.br/prd/cargaverificada
+    interval_minutes: 30
+    unit: MW
+    licence: CC BY 4.0
+    licence_url: https://registry.opendata.aws/ons-opendata-portal/
+    credit: ONS, Dados Abertos, CC BY 4.0
+    republish: true
+    terms_note: Half hours that have not happened yet are published as zero and are left out. The same answer holds the load without the solar estimate.
+    proven: 2026-12-30
+  npp:
+    name: National Power Portal, from MERIT India
+    address: https://npp.gov.in/dashBoard/demandmet1chartdata
+    interval_minutes: 5
+    unit: MW
+    licence: Not stated clearly
+    licence_url: https://npp.gov.in/help_policy
+    credit: National Power Portal, Ministry of Power, Government of India
+    republish: false
+    terms_note: The copyright policy refers to a permission to reproduce without stating it, and the route is not documented. Collected for the product only, never published here.
+    proven: 2026-12-30
+
+grids:
+  - {id: gb, name: Great Britain, source: elexon, key: GB, lat: 52.5, lon: -1.5, time_zone: Europe/London, holidays: GB, plausible_mw: [10000, 65000], includes: "Initial national demand outturn. Generation connected to local networks, rooftop solar included, is already subtracted.", rooftop_solar: moderate, contains: []}
+  - {id: fr, name: France, source: eco2mix, key: FR, lat: 47.5, lon: 2.4, time_zone: Europe/Paris, holidays: FR, plausible_mw: [20000, 110000], includes: "National consumption estimated by the operator from metered production and exchanges.", rooftop_solar: moderate, contains: []}
+  - {id: us-caiso, name: California ISO, source: caiso, key: CAISO, lat: 35.8, lon: -119.2, time_zone: America/Los_Angeles, holidays: US, plausible_mw: [10000, 60000], includes: "Demand served by the ISO grid. Rooftop solar is subtracted, large solar plants are not.", rooftop_solar: high, contains: []}
+  - {id: au-nsw, name: New South Wales, source: aemo, key: NSW1, lat: -33.6, lon: 150.9, time_zone: Australia/Sydney, holidays: AU, subdivision: NSW, plausible_mw: [1500, 16000], includes: "Operational demand. Rooftop solar is subtracted.", rooftop_solar: high, contains: []}
+  - {id: au-qld, name: Queensland, source: aemo, key: QLD1, lat: -26.7, lon: 152.3, time_zone: Australia/Brisbane, holidays: AU, subdivision: QLD, plausible_mw: [1000, 13000], includes: "Operational demand. Rooftop solar is subtracted.", rooftop_solar: high, contains: []}
+  - {id: au-sa, name: South Australia, source: aemo, key: SA1, lat: -34.8, lon: 138.7, time_zone: Australia/Adelaide, holidays: AU, subdivision: SA, plausible_mw: [-1000, 4000], includes: "Operational demand. Rooftop solar is subtracted and can push the value below zero.", rooftop_solar: high, contains: []}
+  - {id: au-tas, name: Tasmania, source: aemo, key: TAS1, lat: -42.2, lon: 147.0, time_zone: Australia/Hobart, holidays: AU, subdivision: TAS, plausible_mw: [400, 2500], includes: "Operational demand. Rooftop solar is subtracted.", rooftop_solar: moderate, contains: []}
+  - {id: au-vic, name: Victoria, source: aemo, key: VIC1, lat: -37.7, lon: 145.1, time_zone: Australia/Melbourne, holidays: AU, subdivision: VIC, plausible_mw: [500, 12000], includes: "Operational demand. Rooftop solar is subtracted.", rooftop_solar: high, contains: []}
+  - {id: tw, name: Taiwan Power Company, source: taipower, key: TW, lat: 24.0, lon: 120.7, time_zone: Asia/Taipei, holidays: TW, plausible_mw: [12000, 50000], includes: "Current load of the Taipower system.", rooftop_solar: moderate, contains: []}
+  - {id: br-seco, name: Sudeste and Centro-Oeste, source: ons, key: SECO, lat: -21.0, lon: -46.5, time_zone: America/Sao_Paulo, holidays: BR, plausible_mw: [15000, 80000], includes: "Verified global load. An estimate of small and rooftop generation is added back.", rooftop_solar: moderate, contains: []}
+  - {id: br-s, name: Sul, source: ons, key: S, lat: -27.8, lon: -51.2, time_zone: America/Sao_Paulo, holidays: BR, plausible_mw: [4000, 28000], includes: "Verified global load. An estimate of small and rooftop generation is added back.", rooftop_solar: moderate, contains: []}
+  - {id: br-ne, name: Nordeste, source: ons, key: NE, lat: -9.0, lon: -37.8, time_zone: America/Fortaleza, holidays: BR, plausible_mw: [5000, 25000], includes: "Verified global load. An estimate of small and rooftop generation is added back.", rooftop_solar: moderate, contains: []}
+  - {id: br-n, name: Norte, source: ons, key: N, lat: -3.6, lon: -52.0, time_zone: America/Belem, holidays: BR, plausible_mw: [2500, 14000], includes: "Verified global load. An estimate of small and rooftop generation is added back.", rooftop_solar: low, contains: []}
+  - {id: in, name: India, source: npp, key: IN, lat: 22.5, lon: 78.5, time_zone: Asia/Kolkata, holidays: IN, plausible_mw: [80000, 320000], includes: "Demand met across the national grid. Rooftop solar is not visible to it.", rooftop_solar: moderate, contains: []}

@@ -1,0 +1,55 @@
+name: collect
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Fill this many past days
+        default: ""
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install --quiet .
+      - name: Open the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin data; then
+            git fetch --depth 1 origin data
+            git worktree add --detach data origin/data
+          else
+            git worktree add --detach --no-checkout data
+            git -C data read-tree --empty
+          fi
+          echo "BASE=$(git ls-remote --heads origin data | cut -f1)" >> "$GITHUB_ENV"
+      - name: Collect
+        env:
+          DAYS: ${{ inputs.days }}
+        run: python -m collector.run --data data ${DAYS:+--days "$DAYS"}
+      - name: Save as one commit
+        run: |
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan snapshot
+          git add --all
+          git commit --quiet --message "data: readings to $(date -u +%FT%H:%MZ)"
+          git push --quiet --force-with-lease=refs/heads/data:"$BASE" origin snapshot:refs/heads/data
+          du -sh --exclude=.git .
+      - name: Keep the schedule switched on
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/enable"
