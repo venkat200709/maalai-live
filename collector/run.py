@@ -89,7 +89,6 @@ def collect(
 ) -> Row | None:
     mine = {grid.id for grid in grids.values() if grid.source == source.id}
     recent = [r["measured_at"] for r in store.readings.since(now - LOOK_BACK) if r["grid"] in mine]
-    ]
     latest = max(recent, default=None)
     if reach is None and not due(source, latest, now):
         return None
