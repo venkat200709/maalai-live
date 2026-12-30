@@ -6,7 +6,6 @@ Collects electricity demand from public grid data around the world, about every 
 - `collector/` holds one adapter per source. One broken source never stops the others.
 - `samples/` holds one recorded answer per source, which the tests read.
 - The [`data` branch](../../tree/data) holds the readings in monthly Parquet files, the raw answers beside them, `world.json` with the last 36 days on a 30-minute step, and `status.json`.
-
 - [Releases](../../releases) keep the source files of the household data, each with its checksum, and a clean copy of the London table. `tools/clean_london.py` builds that copy and refuses to publish it unless its rows and kWh equal the totals of the Spark lakehouse.
 
 The collected numbers are the demand of whole grids, industry included. They are not household demand.
