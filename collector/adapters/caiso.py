@@ -10,6 +10,7 @@ from collector.web import Answer, Web
 
 BASE = "https://www.caiso.com/outlook"
 ZONE = ZoneInfo("America/Los_Angeles")
+CLOCK = re.compile(r"\d{2}:\d{2}")
 
 
 def fetch(web: Web, since: datetime, now: datetime) -> Iterator[Answer]:
@@ -25,7 +26,24 @@ def day_of(answer: Answer) -> date:
         return datetime.strptime(dated[1], "%Y%m%d").date()
     if answer.last_modified is None:
         raise FormatError("caiso: the current file carries no date")
-    return (answer.last_modified.astimezone(ZONE) - timedelta(minutes=5)).date()
+    written = answer.last_modified.astimezone(ZONE)
+    filled = max((row["Time"] for row in day_rows(answer) if row["Current demand"]), default="")
+    whole_day_before = filled > f"{written:%H:%M}"
+    return written.date() - timedelta(days=whole_day_before)
+
+
+def day_rows(answer: Answer) -> list[dict[str, str]]:
+    rows = csv.DictReader(io.StringIO(answer.body.decode("utf-8-sig", "replace")))
+    if not {"Time", "Current demand"} <= set(rows.fieldnames or []):
+        raise FormatError(f"caiso: columns are {rows.fieldnames}")
+    found: list[dict[str, str]] = []
+    for row in rows:
+        if not CLOCK.fullmatch(row["Time"] or ""):
+            raise FormatError(f"caiso: a time is {row['Time']!r}")
+        if found and row["Time"] < found[-1]["Time"]:
+            break
+        found.append(row)
+    return found
 
 
 def on_clock(day: date, clock: str) -> datetime | None:
@@ -38,15 +56,9 @@ def on_clock(day: date, clock: str) -> datetime | None:
 
 def parse(answer: Answer) -> list[Value]:
     day = day_of(answer)
-    rows = csv.DictReader(io.StringIO(answer.body.decode("utf-8-sig", "replace")))
-    if not {"Time", "Current demand"} <= set(rows.fieldnames or []):
-        raise FormatError(f"caiso: columns are {rows.fieldnames}")
-    values, last = [], ""
-    for row in rows:
+    values = []
+    for row in day_rows(answer):
         clock, demand = row["Time"], row["Current demand"]
-        if clock < last:
-            break
-        last = clock
         try:
             measured = on_clock(day, clock) if demand else None
             if measured:

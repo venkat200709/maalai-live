@@ -8,30 +8,45 @@ from pathlib import Path
 from collector import export
 from collector.adapters import ADAPTERS
 from collector.adapters.base import FormatError
-from collector.checks import check
+from collector.checks import NEAR, check
 from collector.config import Grid, Source, load
 from collector.store import Row, Store
 from collector.web import Answer, FetchError, Web
 
-LOOK_BACK = timedelta(hours=48)
+FIRST_RUN = timedelta(hours=48)
+LONGEST_GAP = timedelta(days=30)
 OVERLAP = timedelta(hours=2)
 RECHECK = timedelta(hours=6)
 
 
-def due(source: Source, latest: datetime | None, now: datetime) -> bool:
-    if latest is None:
-        return True
-    return now - latest >= timedelta(minutes=source.interval_minutes)
+def reached(latest: dict[str, datetime | None], together: bool, last_run_ok: bool, now: datetime) -> datetime:
+    first = now - FIRST_RUN
+    moments = [moment or first for moment in latest.values()]
+    if together:
+        return max(moments)
+    lively = [moment for moment in moments if moment > first]
+    return min(lively if last_run_ok and lively else moments)
+
+
+def told(error: Exception) -> str:
+    expected = isinstance(error, FetchError | FormatError)
+    return (str(error) if expected else repr(error))[:300]
 
 
 def rows_from(
     answers: list[Answer], source: Source, grids: dict[str, Grid]
-) -> dict[tuple[str, datetime], Row]:
+) -> tuple[dict[tuple[str, datetime], Row], list[str]]:
     known = {grid.key: grid.id for grid in grids.values() if grid.source == source.id}
     found: dict[tuple[str, datetime], Row] = {}
+    faults: list[str] = []
     unknown = set()
     for answer in answers:
-        for value in ADAPTERS[source.id].parse(answer):
+        try:
+            values = ADAPTERS[source.id].parse(answer)
+        except Exception as error:
+            faults.append(told(error))
+            continue
+        for value in values:
             grid = known.get(value.key)
             if grid is None:
                 unknown.add(value.key)
@@ -43,10 +58,10 @@ def rows_from(
                 "megawatts": value.megawatts,
             }
     if unknown:
-        raise FormatError(f"{source.id}: unknown grids {sorted(unknown)}")
-    if not found:
-        raise FormatError(f"{source.id}: no readings in the answer")
-    return found
+        faults.append(f"{source.id}: unknown grids {sorted(unknown)}")
+    if answers and not found and not faults:
+        faults.append(f"{source.id}: no readings in the answer")
+    return found, faults
 
 
 def settle(
@@ -64,6 +79,7 @@ def settle(
         if grids.get(grid) and grids[grid].source == source.id:
             by_grid[grid].append(row)
     settled = []
+    edge = earliest + RECHECK - timedelta(minutes=source.interval_minutes) * NEAR
     for grid, rows in by_grid.items():
         received = {row["measured_at"]: row["received_at"] for row in rows}
         checked = check(
@@ -79,7 +95,7 @@ def settle(
                 "megawatts": item.megawatts,
                 "flag": item.flag,
             }
-            if held.get((grid, item.measured_at)) != row:
+            if item.measured_at >= edge and held.get((grid, item.measured_at)) != row:
                 settled.append(row)
     return settled, len(changed)
 
@@ -88,11 +104,14 @@ def collect(
     store: Store, web: Web, source: Source, grids: dict[str, Grid], now: datetime, reach: timedelta | None
 ) -> Row | None:
     mine = {grid.id for grid in grids.values() if grid.source == source.id}
-    recent = [r["measured_at"] for r in store.readings.since(now - LOOK_BACK) if r["grid"] in mine]
-    latest = max(recent, default=None)
-    if reach is None and not due(source, latest, now):
+    stored = store.readings.latest("grid")
+    latest = {grid: stored.get(grid) for grid in mine}
+    runs = [run for run in store.runs.since(now - LONGEST_GAP) if run["source"] == source.id]
+    adapter = ADAPTERS[source.id]
+    until = reached(latest, adapter.together, bool(runs) and runs[-1]["ok"], now)
+    if reach is None and now - until < timedelta(minutes=source.interval_minutes):
         return None
-    since = now - reach if reach else (latest - OVERLAP if latest else now - LOOK_BACK)
+    since = now - reach if reach else max(until - OVERLAP, now - LONGEST_GAP)
     started = time.monotonic()
     run: Row = {
         "source": source.id,
@@ -100,23 +119,23 @@ def collect(
         "ok": False,
         "error": None,
         "new_readings": 0,
-        "latest": latest,
+        "latest": max((moment for moment in latest.values() if moment), default=None),
     }
     answers: list[Answer] = []
+    faults: list[str] = []
     try:
-        for answer in ADAPTERS[source.id].fetch(web, since, now):
+        for answer in adapter.fetch(web, since, now):
             answers.append(answer)
-    except (FetchError, FormatError) as error:
-        run["error"] = str(error)[:300]
-    try:
-        if answers:
-            found = rows_from(answers, source, grids)
-            settled, run["new_readings"] = settle(store, source, grids, found)
-            store.readings.merge(settled, now)
-            run["latest"] = max(moment for _, moment in found)
-            run["ok"] = run["error"] is None
-    except FormatError as error:
-        run["error"] = str(error)[:300]
+    except Exception as error:
+        faults.append(told(error))
+    found, unread = rows_from(answers, source, grids)
+    faults += unread
+    if found:
+        settled, run["new_readings"] = settle(store, source, grids, found)
+        store.readings.merge(settled, now)
+        run["latest"] = max(moment for _, moment in found)
+    run["ok"] = not faults
+    run["error"] = "; ".join(faults)[:300] or None
     store.raw.merge(
         [
             {
@@ -130,6 +149,7 @@ def collect(
             for answer in answers
         ],
         now,
+        keep_first=True,
     )
     run["seconds"] = round(time.monotonic() - started, 3)
     return run

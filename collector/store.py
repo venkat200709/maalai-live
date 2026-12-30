@@ -71,6 +71,17 @@ class Table:
     def index(self, rows: list[Row]) -> dict[tuple[Any, ...], Row]:
         return {tuple(row[name] for name in self.key): row for row in rows}
 
+    def latest(self, by: str) -> dict[str, datetime]:
+        found: dict[str, datetime] = {}
+        for path in [*sorted(self.folder.glob("????-??.parquet"))[-2:], self.current]:
+            if not path.exists():
+                continue
+            table = pq.read_table(path, columns=[by, self.when], filters=[("flag", "=", "ok")])
+            for row in table.group_by(by).aggregate([(self.when, "max")]).to_pylist():
+                moment = row[f"{self.when}_max"]
+                found[row[by]] = max(moment, found.get(row[by], moment))
+        return found
+
     def order(self, row: Row) -> tuple[Any, ...]:
         return tuple(row[name] for name in self.key)
 
@@ -83,8 +94,9 @@ class Table:
         pq.write_table(table, fresh, compression="zstd", compression_level=15)
         fresh.replace(path)
 
-    def merge(self, rows: list[Row], now: datetime) -> None:
-        merged = self.index(self.read(self.current)) | self.index(rows)
+    def merge(self, rows: list[Row], now: datetime, keep_first: bool = False) -> None:
+        held = self.index(self.read(self.current))
+        merged = self.index(rows) | held if keep_first else held | self.index(rows)
         border = now - KEEP_CURRENT
         by_month: dict[Path, list[Row]] = {}
         recent = []
@@ -94,10 +106,10 @@ class Table:
             else:
                 by_month.setdefault(self.month(row[self.when]), []).append(row)
         for path, older in by_month.items():
-            held = self.index(self.read(path))
-            combined = held | self.index(older)
-            if combined != held:
-                self.write(path, list(combined.values()), len(held))
+            stored = self.index(self.read(path))
+            combined = self.index(older) | stored if keep_first else stored | self.index(older)
+            if combined != stored:
+                self.write(path, list(combined.values()), len(stored))
         self.write(self.current, recent, 0)
 
 

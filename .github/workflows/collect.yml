@@ -26,14 +26,9 @@ jobs:
       - run: pip install --quiet .
       - name: Open the data branch
         run: |
-          if git ls-remote --exit-code --heads origin data; then
-            git fetch --depth 1 origin data
-            git worktree add --detach data origin/data
-          else
-            git worktree add --detach --no-checkout data
-            git -C data read-tree --empty
-          fi
-          echo "BASE=$(git ls-remote --heads origin data | cut -f1)" >> "$GITHUB_ENV"
+          git fetch --depth 1 origin data
+          git worktree add --detach data FETCH_HEAD
+          echo "BASE=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
       - name: Collect
         env:
           DAYS: ${{ inputs.days }}
@@ -47,6 +42,7 @@ jobs:
           git add --all
           git commit --quiet --message "data: readings to $(date -u +%FT%H:%MZ)"
           git push --quiet --force-with-lease=refs/heads/data:"$BASE" origin snapshot:refs/heads/data
+          git log -1 --format='saved as %H'
           du -sh --exclude=.git .
       - name: Keep the schedule switched on
         if: github.event_name == 'schedule'

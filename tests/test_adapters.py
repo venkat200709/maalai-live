@@ -1,4 +1,6 @@
 import contextlib
+import io
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -6,6 +8,7 @@ import pytest
 
 from collector.adapters import ADAPTERS, aemo, caiso
 from collector.adapters.base import FormatError
+from collector.config import load
 from collector.web import Answer
 
 SAMPLES = Path(__file__).parent.parent / "samples"
@@ -56,9 +59,38 @@ def test_california_day_starts_at_local_midnight() -> None:
     assert values[0].megawatts == 22941
 
 
-def test_california_file_written_just_after_midnight_belongs_to_the_old_day() -> None:
-    late = answer("caiso_demand.csv", modified=at(2026, 12, 31, 8, 4))
-    assert caiso.day_of(late).isoformat() == "2026-12-30"
+@pytest.mark.parametrize(
+    ("filled", "written", "day"),
+    [
+        (["00:00", "23:50", "23:55"], at(2026, 12, 31, 8, 4), "2026-12-30"),
+        (["00:00"], at(2026, 12, 31, 8, 3), "2026-12-31"),
+        (["00:00", "23:50"], at(2026, 12, 31, 7, 58), "2026-12-30"),
+    ],
+)
+def test_california_file_near_midnight_gets_the_right_day(
+    filled: list[str], written: datetime, day: str
+) -> None:
+    lines = ["Time,Day ahead forecast,Hour ahead forecast,Current demand,Demand response"]
+    body = "\n".join([*lines, *(f"{clock},1,1,20000," for clock in filled)]).encode()
+    assert caiso.day_of(Answer("https://example.org/x", body, SEEN, written)).isoformat() == day
+
+
+def test_every_grid_can_be_reached_by_its_adapter() -> None:
+    sources, grids = load()
+    assert set(sources) == set(ADAPTERS)
+    assert {grid.source for grid in grids.values()} == set(sources)
+
+
+def test_an_archive_inside_an_archive_shares_one_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    inner, outer = io.BytesIO(), io.BytesIO()
+    with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("a.csv", "0" * 6000)
+    with zipfile.ZipFile(outer, "w") as archive:
+        for name in ("1.zip", "2.zip"):
+            archive.writestr(name, inner.getvalue())
+    monkeypatch.setattr(aemo, "MAX_BYTES", 10_000)
+    with pytest.raises(FormatError, match="too much"):
+        ADAPTERS["aemo"].parse(Answer("https://example.org/x", outer.getvalue(), SEEN))
 
 
 def test_california_repeated_hour_is_left_out() -> None:

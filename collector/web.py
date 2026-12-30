@@ -8,6 +8,7 @@ import httpx
 
 AGENT = "maalai-collector/0.1 (+https://github.com/venkat200709/maalai-live)"
 MAX_BYTES = 20_000_000
+MAX_SECONDS = 90.0
 MAX_WAIT = 30.0
 RETRY = {429, 500, 502, 503, 504}
 
@@ -53,7 +54,7 @@ class Web:
                     if response.status_code not in RETRY:
                         break
                     pause = wait_for(response.headers.get("retry-after"), attempt)
-            except httpx.TransportError as error:
+            except httpx.HTTPError as error:
                 problem = type(error).__name__
             if pause > MAX_WAIT:
                 break
@@ -63,10 +64,13 @@ class Web:
 
     def read(self, response: httpx.Response) -> Answer:
         body = bytearray()
+        started = time.monotonic()
         for chunk in response.iter_bytes():
             body += chunk
             if len(body) > MAX_BYTES:
                 raise FetchError(f"{response.url}: larger than {MAX_BYTES} bytes")
+            if time.monotonic() - started > MAX_SECONDS:
+                raise FetchError(f"{response.url}: slower than {MAX_SECONDS:.0f} seconds")
         modified = response.headers.get("last-modified")
         return Answer(
             url=str(response.url),

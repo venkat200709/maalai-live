@@ -7,12 +7,13 @@ import pytest
 
 from collector import export
 from collector.config import load
-from collector.run import collect
+from collector.run import FIRST_RUN, collect, reached
 from collector.store import ShrinkError, Store
 from collector.web import FetchError, Web
 
 SOURCES, GRIDS = load()
 NOW = datetime(2026, 12, 30, 16, 40, tzinfo=UTC)
+FOUR_O_CLOCK = {"startTime": "2026-12-30T16:00:00Z", "initialDemandOutturn": 34656}
 
 
 def answering(handler: object) -> Web:
@@ -62,6 +63,110 @@ def test_a_broken_source_is_recorded_and_does_not_raise(tmp_path: Path) -> None:
     assert run
     assert not run["ok"]
     assert "elexon" in run["error"]
+
+
+def test_an_outage_of_five_days_is_filled(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    collect(store, britain({"2026-12-25T16:00:00Z": 30000}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=6))
+    asked = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params["settlementDateFrom"])
+        return httpx.Response(
+            200, json={"data": [{"startTime": "2026-12-30T16:00:00Z", "initialDemandOutturn": 1e4}]}
+        )
+
+    collect(store, answering(handler), SOURCES["elexon"], GRIDS, NOW, None)
+    assert asked == ["2026-12-25"]
+
+
+def test_a_grid_that_lags_is_filled_and_a_silent_one_is_left_alone() -> None:
+    lagging = {"a": NOW, "b": NOW - timedelta(hours=9)}
+    silent = {"a": NOW, "b": NOW - timedelta(days=9), "c": None}
+    assert reached(lagging, False, True, NOW) == NOW - timedelta(hours=9)
+    assert reached(silent, False, True, NOW) == NOW
+    assert reached(silent, False, False, NOW) == NOW - timedelta(days=9)
+    assert reached(silent, True, False, NOW) == NOW
+    assert reached({"a": None}, False, True, NOW) == NOW - FIRST_RUN
+
+
+def test_a_fault_nobody_expected_stays_inside_its_source(tmp_path: Path) -> None:
+    def broken(request: httpx.Request) -> httpx.Response:
+        raise RuntimeError("surprise")
+
+    run = collect(Store(tmp_path), answering(broken), SOURCES["elexon"], GRIDS, NOW, None)
+    assert run
+    assert not run["ok"]
+    assert "surprise" in run["error"]
+
+
+def test_one_unreadable_answer_does_not_cost_the_others(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    bodies = iter([b"<html>busy</html>", json.dumps({"data": [FOUR_O_CLOCK]}).encode()])
+    web = answering(lambda request: httpx.Response(200, content=next(bodies)))
+    run = collect(store, web, SOURCES["elexon"], GRIDS, NOW, timedelta(days=30))
+    assert run
+    assert not run["ok"]
+    assert run["new_readings"] == 1
+
+
+def test_a_new_area_is_reported_and_the_known_ones_are_kept(tmp_path: Path) -> None:
+    rows = [
+        {
+            "cod_areacarga": area,
+            "din_atualizacao": "2026-12-30T16:31:00Z",
+            "din_referenciautc": "2026-12-30T16:30:00Z",
+            "val_cargaglobal": 20000,
+        }
+        for area in ("S", "NEW")
+    ]
+    web = answering(lambda request: httpx.Response(200, json=rows))
+    run = collect(Store(tmp_path), web, SOURCES["ons"], GRIDS, NOW, None)
+    assert run
+    assert run["error"] == "ons: unknown grids ['NEW']"
+    assert run["new_readings"] == 1
+
+
+def test_a_wrong_date_in_the_future_does_not_silence_a_source(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    collect(store, britain({"2027-06-01T00:00:00Z": 30000}), SOURCES["elexon"], GRIDS, NOW, None)
+    assert [row["flag"] for row in store.readings.since(NOW)] == ["from the future"]
+    assert collect(store, britain({"2026-12-30T16:00:00Z": 30000}), SOURCES["elexon"], GRIDS, NOW, None)
+
+
+def test_a_rejected_spike_stays_rejected_when_later_runs_no_longer_see_its_past(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    start = datetime(2026, 12, 30, 0, 0, tzinfo=UTC)
+    stamps = [(start + timedelta(minutes=30 * step)).strftime("%Y-%m-%dT%H:%M:%SZ") for step in range(32)]
+    values = dict.fromkeys(stamps, 30000.0) | {stamps[2]: 48000.0}
+    collect(store, britain(values), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    for step in range(2, 32):
+        collect(
+            store,
+            britain({stamps[step]: 31000.0 if step != 2 else 48000.0}),
+            SOURCES["elexon"],
+            GRIDS,
+            NOW,
+            None,
+        )
+    flags = {row["measured_at"]: row["flag"] for row in store.readings.since(start)}
+    assert flags[start + timedelta(hours=1)] == "jumps away and back"
+
+
+def test_the_raw_answer_keeps_the_time_it_first_arrived(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    web = britain({"2026-12-30T16:00:00Z": 34656})
+    collect(store, web, SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    first = store.raw.since(NOW - timedelta(days=9))
+    collect(store, web, SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    assert store.raw.since(NOW - timedelta(days=9)) == first
+
+
+def test_a_damaged_body_is_a_fetch_error() -> None:
+    web = answering(lambda request: httpx.Response(200, headers={"content-encoding": "gzip"}, content=b"no"))
+    web.attempts = 1
+    with pytest.raises(FetchError):
+        web.get("https://example.org")
 
 
 def test_long_retry_after_is_obeyed_by_stopping() -> None:
