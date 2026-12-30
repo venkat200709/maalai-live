@@ -1,7 +1,7 @@
 name: collect
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -49,7 +49,7 @@ jobs:
           git push --quiet --force-with-lease=refs/heads/data:"$BASE" origin snapshot:refs/heads/data
           du -sh --exclude=.git .
       - name: Keep the schedule switched on
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/enable"
