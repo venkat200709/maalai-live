@@ -7,7 +7,9 @@ Collects electricity demand from public grid data around the world, about every 
 - `samples/` holds one recorded answer per source, which the tests read.
 - The [`data` branch](../../tree/data) holds the readings in monthly Parquet files, the raw answers beside them, `world.json` with the last 36 days on a 30-minute step, and `status.json`.
 
-These numbers are the demand of whole grids, industry included. They are not household demand.
+- [Releases](../../releases) keep the source files of the household data, each with its checksum, and a clean copy of the London table. `tools/clean_london.py` builds that copy and refuses to publish it unless its rows and kWh equal the totals of the Spark lakehouse.
+
+The collected numbers are the demand of whole grids, industry included. They are not household demand.
 
 ## Run it
 
@@ -28,3 +30,9 @@ Each source keeps its own licence and credit line, listed in `sources/grids.yaml
 - Taiwan Power Company, Open Government Data License 1.0
 - RTE, éCO2mix, Licence Ouverte 2.0
 - ONS, Dados Abertos, CC BY 4.0
+
+The releases hold:
+
+- UK Power Networks, Low Carbon London, from the London Datastore, CC BY 4.0
+- Hebrail, G. and Berard, A. (2006). Individual Household Electric Power Consumption. UCI Machine Learning Repository, https://doi.org/10.24432/C58K54, CC BY 4.0
+- Weather data by Open-Meteo.com, CC BY 4.0. Contains modified Copernicus Climate Change Service information
