@@ -17,6 +17,7 @@ Added
 Changed
 
 - The credit lines of the past demand of Taiwan and Thailand name their creators, as CC BY asks.
+- The licence of Energinet is named as its own free one of 23 May 2017. It was wrongly listed as CC BY 4.0. Its credit line stays as it was.
 - A mean over a whole hour now fills both half hours of the common step.
 - One address that fails no longer stops the other addresses of the same source.
 - Files that grow are kept once as raw data. Very large files that stay online leave only their fingerprint.

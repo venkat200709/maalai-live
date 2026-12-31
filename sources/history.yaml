@@ -24,7 +24,7 @@ sources:
     name: Energinet
     years: [2023, 2024, 2025]
     address: https://api.energidataservice.dk/dataset/ProductionConsumptionSettlement
-    licence: CC BY 4.0
+    licence: "Energinet, conditions for use of Danish public-sector data, 23 May 2017"
     credit: "Source: Energinet (www.energidataservice.dk)"
     note: Settled gross consumption by hour.
   aemo:
