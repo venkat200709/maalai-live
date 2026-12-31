@@ -43,16 +43,10 @@ def get(name, url, keep=60000):
 
 
 print("### start")
-get("cr_js", "https://apps.grupoice.com/CenceWeb/files/file-js/util.common.Utils.js", 60000)
-import re
-from datetime import datetime, timedelta
-now = datetime(2026, 12, 31, 23, 59, 59)
-B = "https://apps.grupoice.com/CenceWeb/data/sen/json/OperacionTiempoReal?fecha="
-for i, f in enumerate(["%Y-%m-%d %H:%M:%S", "%Y%m%d%H%M%S.000", "%Y-%m-%dT%H:%M:%S", "%Y%m%d %H%M", "%d/%m/%Y %H:%M"]):
-    r = client.get("https://apps.grupoice.com/CenceWeb/data/sen/json/OperacionTiempoReal", params={"fecha": now.strftime(f)})
-    print(f, r.status_code, len(r.content), r.text[:300].replace("\n", " "))
-    if r.status_code == 200:
-        print(r.text[-900:].replace("\n", " "))
-        break
-t = client.get("https://www.hepco.co.jp/using/using.html").text
-print(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>([^<]{2,40})', t)[-25:])
+U = "https://apps.grupoice.com/CenceWeb/data/sen/json/OperacionTiempoReal"
+F = "20261231%2023:59:59"
+r = client.get(f"{U}?fecha={F}")
+print(r.status_code, len(r.content), r.text[:900].replace("\n", " "))
+print("TAIL", r.text[-700:].replace("\n", " "))
+get("cr_rt", f"{U}?fecha={F}")
+get("hepco_legal", "https://www.hepco.co.jp/using/legal.html", 60000)
