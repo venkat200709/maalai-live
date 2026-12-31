@@ -33,17 +33,17 @@ BFA,Burkina Faso,12.7,-1.4,3.19,2024,,
 BDI,Burundi,-3.3,29.9,0.57,2024,,
 KHM,Cambodia,12.6,104.5,22.39,2025,,
 CMR,Cameroon,4.6,12.5,7.32,2024,,
-CAN,Canada,60.3,-101.9,645.64,2025,no,ca-qc ca-ab ca-on
+CAN,Canada,60.3,-101.9,645.64,2025,no,ca-qc ca-ab ca-on ca-nb ca-ns ca-pe ca-nl ca-yt
 CPV,Cape Verde,15.1,-23.6,0.52,2024,,
 CYM,Cayman Islands,19.3,-81.2,0.71,2024,,
 CAF,Central African Republic,7.0,20.9,0.14,2023,,
 TCD,Chad,15.1,18.6,0.37,2024,,
 CHL,Chile,-38.2,-72.3,88.5,2025,,
 CHN,China,32.5,106.3,10563.9,2025,,
-COL,Colombia,3.4,-73.2,91.61,2025,,
+COL,Colombia,3.4,-73.2,91.61,2025,yes,co
 COM,Comoros,-11.7,43.3,0.14,2023,,
 COK,Cook Islands,-21.2,-159.8,0.04,2024,,
-CRI,Costa Rica,10.1,-84.1,12.45,2025,,
+CRI,Costa Rica,10.1,-84.1,12.45,2025,yes,cr
 HRV,Croatia,45.8,16.4,20.05,2025,yes,hr
 CUB,Cuba,21.3,-78.0,19.43,2024,,
 CUW,Curaçao,12.1,-68.9,,,,

@@ -214,7 +214,56 @@ sources:
     republish: true
     terms_note: One file a day, published 7 to 31 hours after the readings, so New Zealand is never live here. The files stay at fixed addresses and are large, so only their fingerprints are kept as raw data.
     proven: 2026-12-31
-
+  ccei:
+    name: Canadian Centre for Energy Information
+    address: https://api.statcan.gc.ca/hfed-dehf/sdmx/rest/data/
+    interval_minutes: 5
+    ask_minutes: 15
+    unit: MW
+    licence: Government of Canada terms, non-commercial reproduction with credit
+    licence_url: https://www.canada.ca/en/transparency/terms.html
+    credit: "Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca"
+    republish: true
+    terms_note: The government gathers these numbers from each utility and offers this interface for reuse. The UTC times of Newfoundland and of Prince Edward Island are an hour early in winter, so their local times are read.
+    proven: 2026-12-31
+  ccei_hourly:
+    name: Canadian Centre for Energy Information, hourly
+    address: https://api.statcan.gc.ca/hfed-dehf/sdmx/rest/data/
+    interval_minutes: 60
+    ask_minutes: 60
+    unit: MW
+    licence: Government of Canada terms, non-commercial reproduction with credit
+    licence_url: https://www.canada.ca/en/transparency/terms.html
+    credit: "Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca"
+    republish: true
+    terms_note: The same service as ccei, for the area that reports by the hour. Some hours are missing at the source.
+    proven: 2026-12-31
+  cence:
+    name: Instituto Costarricense de Electricidad, system operation division
+    address: https://apps.grupoice.com/CenceWeb/paginas/CurvaDemanda.html
+    interval_minutes: 15
+    ask_minutes: 15
+    unit: MW
+    licence: CC BY-SA 4.0
+    licence_url: https://www.grupoice.com/wps/portal/ICE/Transparencia/datos-abiertos/da-estadisticas
+    credit: "Grupo ICE, DOCSE, curva de demanda del SEN, CC BY-SA 4.0"
+    republish: true
+    terms_note: The open data page of ICE lists this curve and links to CC BY-SA 4.0, while the data page itself still carries a general line that all rights are reserved. Readings of Costa Rica taken from here must be shared under the same licence. Live values are replaced by reviewed ones one to two days later.
+    proven: 2026-12-31
+  simem:
+    name: XM, SiMEM
+    address: https://www.simem.co/
+    interval_minutes: 60
+    averaged_minutes: 60
+    ask_minutes: 720
+    late_hours: 192
+    unit: kWh per hour, summed over all traders
+    licence: Open data, free to use, reuse and redistribute
+    licence_url: https://app-portalxm-drupal-01.azurewebsites.net/sites/default/files/inline-files/Preguntas%20y%20respuestas%20SiMEM_1.pdf
+    credit: "XM, SiMEM, demanda real nacional"
+    republish: true
+    terms_note: The operator's questions and answers on SiMEM say that its open data may be used, reused and redistributed by anyone. Values appear five to six days late, so Colombia is never live here. The final settlement runs come after the month ends and are read only in a longer refill. The files stay available by date and are large, so only their fingerprints are kept as raw data.
+    proven: 2026-12-31
 grids:
   - {id: gb, name: Great Britain, source: elexon, key: GB, lat: 52.5, lon: -1.5, time_zone: Europe/London, holidays: GB, plausible_mw: [10000, 65000], includes: "Generation metered by the grid operator, network losses included. Power stations' own use, pumped storage and exports are left out. Small generators on local networks, rooftop solar among them, are not metered here and so lower the number.", includes_url: "https://elexon.co.uk/glossary/national-demand", rooftop_solar: moderate, contains: []}
   - {id: fr, name: France, source: eco2mix, key: FR, lat: 47.5, lon: 2.4, time_zone: Europe/Paris, holidays: FR, plausible_mw: [20000, 110000], includes: "National consumption as RTE publishes it in real time. The file does not say how solar used on site is counted.", includes_url: "https://assets.rte-france.com/preprod/public/2025-06/Eco2mix%20-%20Sp%C3%A9cifications%20des%20fichiers%20en%20puissance.pdf", rooftop_solar: moderate, contains: []}
@@ -329,3 +378,10 @@ grids:
   - {id: uy, name: "Uruguay", source: adme, key: "UY", lat: -34.3, lon: -56.2, time_zone: America/Montevideo, holidays: "UY", plausible_mw: [500, 3500], includes: "Demand from the operator's control system, described by it as approximate.", includes_url: "https://www.adme.com.uy/datosabiertos.html", rooftop_solar: low, contains: []}
   - {id: nz-ni, name: "New Zealand, North Island", source: emi, key: "North Island", lat: -38.4, lon: 175.6, time_zone: Pacific/Auckland, holidays: "NZ", plausible_mw: [1000, 7500], includes: "Load at every point where the national grid hands power over, as dispatched every five minutes. Losses on the national grid are left out, and generators on local networks lower the number.", includes_url: "https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/NodalPricesAndVolumes", rooftop_solar: low, contains: []}
   - {id: nz-si, name: "New Zealand, South Island", source: emi, key: "South Island", lat: -44.3, lon: 170.6, time_zone: Pacific/Auckland, holidays: "NZ", plausible_mw: [700, 3800], includes: "Load at every point where the national grid hands power over, as dispatched every five minutes. Losses on the national grid are left out, and generators on local networks lower the number.", includes_url: "https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/NodalPricesAndVolumes", rooftop_solar: low, contains: []}
+  - {id: ca-nb, name: "New Brunswick", source: ccei, key: "NB", lat: 45.9, lon: -66.0, time_zone: America/Moncton, holidays: "CA", subdivision: NB, plausible_mw: [500, 4300], includes: "Demand of the province with the losses on the high-voltage grid.", includes_url: "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", rooftop_solar: low, contains: []}
+  - {id: ca-ns, name: "Nova Scotia", source: ccei, key: "NS", lat: 44.9, lon: -63.3, time_zone: America/Halifax, holidays: "CA", subdivision: NS, plausible_mw: [400, 3000], includes: "Load of the province as Nova Scotia Power reports it. Solar on roofs lowers the number.", includes_url: "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", rooftop_solar: moderate, contains: []}
+  - {id: ca-pe, name: "Prince Edward Island", source: ccei, key: "PE", lat: 46.3, lon: -63.1, time_zone: America/Halifax, holidays: "CA", subdivision: PE, plausible_mw: [60, 600], includes: "Load on the island, met by its own wind and by cables from New Brunswick. Solar on roofs lowers the number.", includes_url: "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", rooftop_solar: moderate, contains: []}
+  - {id: ca-nl, name: "Newfoundland", source: ccei, key: "NL", lat: 48.0, lon: -54.2, time_zone: America/St_Johns, holidays: "CA", subdivision: NL, plausible_mw: [250, 2300], includes: "Demand of the island's connected grid. Labrador and isolated communities are left out.", includes_url: "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", rooftop_solar: low, contains: []}
+  - {id: ca-yt, name: "Yukon", source: ccei_hourly, key: "YK", lat: 60.8, lon: -135.2, time_zone: America/Whitehorse, holidays: "CA", subdivision: YT, plausible_mw: [20, 160], includes: "Hydro and thermal generation on the connected grid, which has no link to another one. Remote communities are left out.", includes_url: "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", rooftop_solar: low, contains: []}
+  - {id: cr, name: "Costa Rica", source: cence, key: "CR", lat: 9.9, lon: -84.1, time_zone: America/Costa_Rica, holidays: "CR", plausible_mw: [600, 2600], includes: "Demand of the national grid from the operator's control system, not from billing meters.", includes_url: "https://apps.grupoice.com/CenceWeb/paginas/CurvaDemanda.html", rooftop_solar: low, contains: []}
+  - {id: co, name: "Colombia", source: simem, key: "CO", lat: 5.9, lon: -74.7, time_zone: America/Bogota, holidays: "CO", plausible_mw: [5000, 16000], includes: "Generation of the connected grid minus the losses on the national high-voltage grid. Places outside that grid are left out.", includes_url: "https://www.simem.co/", rooftop_solar: low, contains: []}

@@ -39,6 +39,13 @@ def wait_for(retry_after: str | None, attempt: int) -> float:
     return float(4**attempt)
 
 
+def written_at(last_modified: str | None) -> datetime | None:
+    try:
+        return parsedate_to_datetime(last_modified).astimezone(UTC) if last_modified else None
+    except ValueError:
+        return None
+
+
 class Web:
     def __init__(self, client: httpx.Client | None = None, attempts: int = 3) -> None:
         self.client = client or httpx.Client(
@@ -77,10 +84,9 @@ class Web:
                 raise FetchError(f"{response.url}: larger than {MAX_BYTES} bytes")
             if time.monotonic() - started > MAX_SECONDS:
                 raise FetchError(f"{response.url}: slower than {MAX_SECONDS:.0f} seconds")
-        modified = response.headers.get("last-modified")
         return Answer(
             url=str(response.url),
             body=bytes(body),
             received_at=datetime.now(UTC),
-            last_modified=parsedate_to_datetime(modified).astimezone(UTC) if modified else None,
+            last_modified=written_at(response.headers.get("last-modified")),
         )

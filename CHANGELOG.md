@@ -4,7 +4,8 @@
 
 Added
 
-- Eleven sources and 99 grids, 113 in all: 51 operators in the United States, 34 countries in Europe besides France and Great Britain, Denmark by zone, Ontario, Quebec, Alberta, Uruguay, New Zealand by island, Western Australia, Corsica and four French overseas territories.
+- Three more sources and seven grids, 120 in all: Costa Rica live, Colombia five to six days late, and New Brunswick, Nova Scotia, Prince Edward Island, Newfoundland and Yukon through Canada's official energy data service.
+- Eleven sources and 99 grids: 51 operators in the United States, 34 countries in Europe besides France and Great Britain, Denmark by zone, Ontario, Quebec, Alberta, Uruguay, New Zealand by island, Western Australia, Corsica and four French overseas territories.
 - `sources/countries.csv`: 238 countries and territories. 214 carry Ember's newest yearly demand with its year, the others say that no figure was found.
 - `countries.json` on the data branch: for each country, its yearly demand, its newest reading and how much of its demand is collected and live. The totals give the share of world demand.
 - `ask_minutes`, the least time between two visits to a source, and `late_hours`, how late a source publishes by nature.
