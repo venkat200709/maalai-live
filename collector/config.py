@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import yaml
 
+SOLAR = ("low", "moderate", "high")
 GRIDS_FILE = Path(__file__).resolve().parent.parent / "sources" / "grids.yaml"
 
 
@@ -20,6 +22,7 @@ class Source:
     republish: bool
     terms_note: str
     proven: str
+    averaged_minutes: int = 0
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,7 @@ class Grid:
     includes: str
     rooftop_solar: str
     contains: tuple[str, ...]
+    includes_url: str = ""
     subdivision: str | None = None
     rest_days: tuple[int, ...] = (5, 6)
 
@@ -56,5 +60,12 @@ def load(path: Path = GRIDS_FILE) -> tuple[dict[str, Source], dict[str, Grid]]:
             raise ValueError(f"{grid.id} names an unknown source: {grid.source}")
         if grid.id in grids:
             raise ValueError(f"{grid.id} appears twice")
+        if grid.rooftop_solar not in SOLAR:
+            raise ValueError(f"{grid.id} has an unknown rooftop solar level: {grid.rooftop_solar}")
+        ZoneInfo(grid.time_zone)
         grids[grid.id] = grid
+    for grid in grids.values():
+        missing = set(grid.contains) - set(grids)
+        if missing:
+            raise ValueError(f"{grid.id} contains unknown grids: {sorted(missing)}")
     return sources, grids
