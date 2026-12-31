@@ -255,6 +255,16 @@ def pakistan(source: dict[str, Any], _: dict[str, config.Grid]) -> Iterator[pd.D
     yield tidy("pk", on_clock(day + (rows["HOUR"].astype(int) - 1) * HOUR, "Asia/Karachi"), load, 60)
 
 
+def india(source: dict[str, Any], _: dict[str, config.Grid]) -> Iterator[pd.DataFrame]:
+    rows = pd.read_excel(FOLDER / source["file"], sheet_name="Report")
+    clock = pd.to_datetime(rows["Timestamp"], format="%d-%m-%Y %H:%M:%S", errors="coerce")
+    totals = clock[clock.isna()].index.min()
+    values = rows.drop(columns="Timestamp").iloc[:totals].astype(float)
+    stood_still = values.eq(values.shift()).all(axis=1)
+    demand = values["Demand (MW)"].mask(stood_still)
+    yield tidy("in", on_clock(clock.iloc[:totals], "Asia/Kolkata"), demand, 60)
+
+
 READERS: dict[str, Callable[[dict[str, Any], dict[str, config.Grid]], Iterator[pd.DataFrame]]] = {
     "eia": eia,
     "energy_charts": energy_charts,
@@ -271,6 +281,7 @@ READERS: dict[str, Callable[[dict[str, Any], dict[str, config.Grid]], Iterator[p
     "taiwan": taiwan,
     "thailand": thailand,
     "pakistan": pakistan,
+    "india": india,
 }
 
 
@@ -318,53 +329,69 @@ def collect(name: str) -> pd.DataFrame | None:
     return rows
 
 
+def described(rows: pd.DataFrame, by_grid: dict[str, str]) -> tuple[pd.DataFrame, list[dict[str, Any]]]:
+    grids = known()[1]
+    days, about = [], []
+    for name, began in rows.groupby("grid")["began"]:
+        grid = grids[str(name)]
+        first, last = (
+            at.tz_convert(grid.time_zone).normalize().tz_localize(None) for at in (began.min(), began.max())
+        )
+        days.append(rest_days(grid, first, last))
+        place = {key: getattr(grid, key) for key in ("lat", "lon", "time_zone", "rooftop_solar")}
+        about.append({"grid": grid.id, "name": grid.name, "source": by_grid[grid.id]} | place)
+    return pd.concat(days, ignore_index=True), about
+
+
+def added(
+    rows: pd.DataFrame, days: pd.DataFrame, record: dict[str, Any], held: Path
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+    before = json.loads((held / "grids.json").read_text(encoding="utf-8"))
+    kept = [grid for grid in before["grids"] if grid["source"] not in record["sources"]]
+    names = {grid["grid"] for grid in kept}
+    twice = names & {grid["grid"] for grid in record["grids"]}
+    if twice:
+        raise SystemExit(f"Another source already holds {', '.join(sorted(twice))}")
+    old_rows, old_days = (pd.read_parquet(held / name) for name in ("readings.parquet", "days.parquet"))
+    return (
+        pd.concat([old_rows[old_rows["grid"].isin(names)], rows]),
+        pd.concat([old_days[old_days["grid"].isin(names)], days]).sort_values(["grid", "day"]),
+        {
+            "sources": before["sources"] | record["sources"],
+            "grids": sorted(kept + record["grids"], key=lambda grid: str(grid["grid"])),
+        },
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sources", nargs="*")
+    parser.add_argument("--onto", type=Path, help="A folder with an earlier result to join")
     options = parser.parse_args()
     options.sources = options.sources or list(READERS)
     options.out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(6) as pool:
         answers = zip(options.sources, pool.map(collect, options.sources), strict=True)
         found = {name: rows for name, rows in answers if rows is not None}
-    sources, grids = known()
-    rows = pd.concat(found.values()).sort_values(["grid", "began"], ignore_index=True)
-    spans = rows.groupby("grid")["began"].agg(["min", "max", "count"])
-    days = [
-        rest_days(
-            grids[str(grid)],
-            span["min"].tz_convert(grids[str(grid)].time_zone).normalize().tz_localize(None),
-            span["max"].tz_convert(grids[str(grid)].time_zone).normalize().tz_localize(None),
-        )
-        for grid, span in spans.iterrows()
-    ]
-    by_grid = {str(grid): name for name, mine in found.items() for grid in mine["grid"].unique()}
-    about = [
-        {
-            "grid": name,
-            "name": grids[name].name,
-            "source": by_grid[name],
-            "lat": grids[name].lat,
-            "lon": grids[name].lon,
-            "time_zone": grids[name].time_zone,
-            "rooftop_solar": grids[name].rooftop_solar,
-        }
-        for name in map(str, spans.index)
-    ]
+    missing = [name for name in options.sources if name not in found]
+    if missing:
+        raise SystemExit(f"No data from {', '.join(missing)}")
+    rows = pd.concat(found.values())
     rows["began"] = rows["began"].dt.as_unit("us")
+    by_grid = {str(grid): name for name, mine in found.items() for grid in mine["grid"].unique()}
+    days, about = described(rows, by_grid)
+    record: dict[str, Any] = {"sources": {name: known()[0][name] for name in found}, "grids": about}
+    if options.onto:
+        rows, days, record = added(rows, days, record, options.onto)
+    rows = rows.sort_values(["grid", "began"], ignore_index=True)
     rows.to_parquet(options.out / "readings.parquet", index=False, compression="zstd")
-    pd.concat(days).to_parquet(options.out / "days.parquet", index=False, compression="zstd")
-    record = {"sources": {name: sources[name] for name in found}, "grids": about}
+    days.to_parquet(options.out / "days.parquet", index=False, compression="zstd")
     (options.out / "grids.json").write_text(
         json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8"
     )
     pd.set_option("display.width", 200, "display.max_rows", 500)
-    largest = rows.groupby("grid")[["minutes", "megawatts"]].max()
-    print(spans.join(largest))
-    missing = [name for name in options.sources if name not in found]
-    if missing:
-        raise SystemExit(f"No data from {', '.join(missing)}")
+    print(rows.groupby("grid").agg({"began": ["min", "max", "count"], "minutes": "max", "megawatts": "max"}))
 
 
 if __name__ == "__main__":

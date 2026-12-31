@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       sources:
-        description: Names from sources/history.yaml, to try a few. Empty means all, for the release.
+        description: Names from sources/history.yaml, to try a few. With replace they join the release and the others stay as they are. Empty means all.
         default: ""
       replace:
         description: Replace the release file. Work that names its checksum then has to be updated.
@@ -32,9 +32,19 @@ jobs:
           python-version: "3.13"
       - run: pip install --quiet --editable '.[history]'
       - name: Fetch past years
-        run: python -u tools/history.py --out history --sources $SOURCES
+        env:
+          REPLACE: ${{ inputs.replace }}
+        run: |
+          onto=()
+          if [[ -n "$SOURCES" && "$REPLACE" == "true" ]]; then
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern grid-history.zip
+            unzip -q grid-history.zip -d held
+            rm grid-history.zip
+            onto=(--onto held)
+          fi
+          python -u tools/history.py --out history --sources $SOURCES "${onto[@]}"
       - name: Keep them as a release file
-        if: ${{ env.SOURCES == '' }}
+        if: ${{ !inputs.sources || inputs.replace }}
         run: |
           (cd history && zip -q -0 ../grid-history.zip readings.parquet days.parquet grids.json)
           sha256sum grid-history.zip | tee grid-history.zip.sha256; ls -l history grid-history.zip
