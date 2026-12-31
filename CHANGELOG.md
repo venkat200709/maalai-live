@@ -6,6 +6,7 @@ Added
 
 - Collector for seven sources on four continents, with recorded answers for every adapter.
 - Daily health check that names each silent source, and a runbook for it.
+- Each run asks for the next one, because GitHub started only 2 of about 50 scheduled runs in the first 13 hours.
 - For each grid, the page that says what its number includes.
 
 Fixed

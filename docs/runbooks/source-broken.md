@@ -13,7 +13,11 @@ Read the message in the failed run, then `last_error` for that source in `status
 | The answer has another shape | The format changed | Save the new answer in `samples/`, change `parse` until the test on it passes. |
 | `unknown grids` | The source added or renamed an area | Add the area to `sources/grids.yaml`, or map its new name. |
 | Answers, but the newest reading is old | The source itself stands still | Nothing. The site already shows the grid as out of date. |
-| The collector itself has not finished a run | GitHub stopped the schedule | Open Actions, `collect`, and press Enable workflow or Run workflow. |
+| The collector itself has not finished a run | The chain of runs broke and GitHub's schedule did not restart it | Open Actions, `collect`, and press Enable workflow or Run workflow. |
+
+## How the collector keeps its rhythm
+
+GitHub drops most starts of a 15-minute schedule. In its first 13 hours it made 2 of about 50. So each run asks for the next one, which waits 12 minutes in the environment `next-run` without using a machine. The schedule only restarts a broken chain. The concurrency group allows one run and one waiting run, so the chain cannot multiply. To stop collecting, open Actions, `collect`, and press Disable workflow.
 
 ## After the repair
 
