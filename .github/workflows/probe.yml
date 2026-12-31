@@ -12,4 +12,4 @@ jobs:
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - run: pip install --quiet httpx
-      - run: python probe/run5.py
+      - run: python probe/run6.py
