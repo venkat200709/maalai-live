@@ -16,6 +16,7 @@ Added
 
 Changed
 
+- The credit lines of the past demand of Taiwan and Thailand name their creators, as CC BY asks.
 - A mean over a whole hour now fills both half hours of the common step.
 - One address that fails no longer stops the other addresses of the same source.
 - Files that grow are kept once as raw data. Very large files that stay online leave only their fingerprint.

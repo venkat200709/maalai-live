@@ -89,14 +89,14 @@ sources:
     years: [2019, 2020, 2021]
     address: https://zenodo.org/records/7537890/files/loadarea_10min_2017Jan_2022Jun.csv?download=1
     licence: CC BY 4.0
-    credit: Taiwan electricity generation and demand data, https://doi.org/10.5281/zenodo.7537890, CC BY 4.0, from Taiwan Power Company
+    credit: Fu and Chen (2023), Taiwan electricity generation and demand data, https://doi.org/10.5281/zenodo.7537890, CC BY 4.0, from Taiwan Power Company
     note: ""
   thailand:
     name: Thai Power System, Hourly Power Generation, Demand, and Cross-Border Flows
     years: [2023, 2024]
     address: https://zenodo.org/records/17109911/files/
     licence: CC BY 4.0
-    credit: Thai Power System, https://doi.org/10.5281/zenodo.17109911, CC BY 4.0
+    credit: Bunnak (2025), Thai Power System, https://doi.org/10.5281/zenodo.17109911, CC BY 4.0
     note: The five regions added together.
   pakistan:
     name: NTDC Hourly Load Dataset
