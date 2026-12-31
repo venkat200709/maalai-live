@@ -7,10 +7,6 @@ on:
       days:
         description: Fill this many past days
         default: ""
-      wait:
-        description: Wait 12 minutes first
-        type: boolean
-        default: false
 permissions:
   contents: write
   actions: write
@@ -21,7 +17,6 @@ jobs:
   collect:
     runs-on: ubuntu-24.04
     timeout-minutes: 14
-    environment: ${{ inputs.wait && 'next-run' || '' }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
@@ -54,8 +49,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/enable"
-      - name: Ask for the next run
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run collect.yml --repo "$GITHUB_REPOSITORY" --ref main -f wait=true
+  next:
+    needs: collect
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUNS: repos/${{ github.repository }}/actions/workflows/collect.yml
+    steps:
+      - run: sleep 12m
+      - name: Ask for the next run unless one is waiting
+        run: |
+          waiting=$(gh api "$RUNS/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed" and .id != ${{ github.run_id }})] | length')
+          echo "$waiting waiting"
+          if [ "$waiting" = 0 ]; then gh api --method POST "$RUNS/dispatches" -f ref=main; fi

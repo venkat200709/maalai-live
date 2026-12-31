@@ -17,11 +17,13 @@ Read the message in the failed run, then `last_error` for that source in `status
 
 ## How the collector keeps its rhythm
 
-GitHub drops most starts of a 15-minute schedule. In its first 13 hours it made 2 of about 50. So each run asks for the next one, which waits 12 minutes in the environment `next-run` without using a machine. The schedule only restarts a broken chain. The concurrency group allows one run and one waiting run, so the chain cannot multiply. To stop collecting, open Actions, `collect`, and press Disable workflow.
+GitHub drops most starts of a 15-minute schedule. In its first 13 hours it made 2 of about 50. So each run waits 12 minutes and then asks for the next one, unless one is already waiting. The schedule only restarts a broken chain. The concurrency group allows one run and one waiting run, so the chain cannot multiply.
+
+The wait holds a small machine, which costs nothing while this repository is public. If the repository ever becomes private, remove the job `next` first. To stop collecting, open Actions, `collect`, and press Disable workflow.
 
 ## After the repair
 
-Run `collect` by hand. The next good run fills the gap by itself, up to 30 days back, where the source keeps its past. Taiwan offers only the current value, so its gap stays a gap. For a longer hole, run `collect` with `days` set to its length.
+Run `collect` by hand. It starts when the present run has finished its wait. The next good run fills the gap by itself, up to 30 days back, where the source keeps its past. Taiwan offers only the current value, so its gap stays a gap. For a longer hole, run `collect` with `days` set to its length.
 
 ## If the `data` branch is ever lost
 
