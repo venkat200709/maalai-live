@@ -264,6 +264,51 @@ sources:
     republish: true
     terms_note: The operator's questions and answers on SiMEM say that its open data may be used, reused and redistributed by anyone. Values appear five to six days late, so Colombia is never live here. The final settlement runs come after the month ends and are read only in a longer refill. The files stay available by date and are large, so only their fingerprints are kept as raw data.
     proven: 2026-12-31
+  cnd:
+    name: Centro Nacional de Despacho, Panama
+    address: https://sitr.cnd.com.pa/m/pub/data/sin.json
+    interval_minutes: 5
+    unit: MW
+    licence: Not stated
+    licence_url: https://sitr.cnd.com.pa/m/pub/data/sin.json
+    credit: "CND, Panama"
+    republish: false
+    terms_note: No clear terms of use were found for this data. Collected for the product only, never published here. The file holds the last 24 hours by the minute, of which every fifth is kept.
+    proven: 2026-12-31
+  amm:
+    name: Administrador del Mercado Mayorista, Guatemala
+    address: https://wl12.amm.org.gt/GraficaPW/graficaCombustible
+    interval_minutes: 60
+    averaged_minutes: 60
+    unit: MW
+    licence: Not stated
+    licence_url: https://wl12.amm.org.gt/GraficaPW/graficaCombustible
+    credit: "AMM, Guatemala"
+    republish: false
+    terms_note: No clear terms of use were found for this data. Collected for the product only, never published here. Each hour is numbered by its end.
+    proven: 2026-12-31
+  genera:
+    name: Genera PR and PREPA, Puerto Rico
+    address: https://operationdata.prepa.pr.gov/dataSource.js
+    interval_minutes: 5
+    unit: MW
+    licence: Not stated
+    licence_url: https://operationdata.prepa.pr.gov/dataSource.js
+    credit: "Genera PR, PREPA"
+    republish: false
+    terms_note: No clear terms of use were found for this data. Collected for the product only, never published here. Only the current value is offered, so a missed run cannot be filled.
+    proven: 2026-12-31
+  sev:
+    name: SEV, Faroe Islands
+    address: https://www.sev.fo/api/realtimemap/now
+    interval_minutes: 5
+    unit: MW
+    licence: Not stated
+    licence_url: https://www.sev.fo/
+    credit: "SEV"
+    republish: false
+    terms_note: No clear terms of use were found for this data. Collected for the product only, never published here. Only the current value is offered, so a missed run cannot be filled.
+    proven: 2026-12-31
 grids:
   - {id: gb, name: Great Britain, source: elexon, key: GB, lat: 52.5, lon: -1.5, time_zone: Europe/London, holidays: GB, plausible_mw: [10000, 65000], includes: "Generation metered by the grid operator, network losses included. Power stations' own use, pumped storage and exports are left out. Small generators on local networks, rooftop solar among them, are not metered here and so lower the number.", includes_url: "https://elexon.co.uk/glossary/national-demand", rooftop_solar: moderate, contains: []}
   - {id: fr, name: France, source: eco2mix, key: FR, lat: 47.5, lon: 2.4, time_zone: Europe/Paris, holidays: FR, plausible_mw: [20000, 110000], includes: "National consumption as RTE publishes it in real time. The file does not say how solar used on site is counted.", includes_url: "https://assets.rte-france.com/preprod/public/2025-06/Eco2mix%20-%20Sp%C3%A9cifications%20des%20fichiers%20en%20puissance.pdf", rooftop_solar: moderate, contains: []}
@@ -385,3 +430,7 @@ grids:
   - {id: ca-yt, name: "Yukon", source: ccei_hourly, key: "YK", lat: 60.8, lon: -135.2, time_zone: America/Whitehorse, holidays: "CA", subdivision: YT, plausible_mw: [20, 160], includes: "Hydro and thermal generation on the connected grid, which has no link to another one. Remote communities are left out.", includes_url: "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", rooftop_solar: low, contains: []}
   - {id: cr, name: "Costa Rica", source: cence, key: "CR", lat: 9.9, lon: -84.1, time_zone: America/Costa_Rica, holidays: "CR", plausible_mw: [600, 2600], includes: "Demand of the national grid from the operator's control system, not from billing meters.", includes_url: "https://apps.grupoice.com/CenceWeb/paginas/CurvaDemanda.html", rooftop_solar: low, contains: []}
   - {id: co, name: "Colombia", source: simem, key: "CO", lat: 5.9, lon: -74.7, time_zone: America/Bogota, holidays: "CO", plausible_mw: [5000, 16000], includes: "Generation of the connected grid minus the losses on the national high-voltage grid. Places outside that grid are left out.", includes_url: "https://www.simem.co/", rooftop_solar: low, contains: []}
+  - {id: pa, name: "Panama", source: cnd, key: "PA", lat: 8.9, lon: -79.8, time_zone: America/Panama, holidays: "PA", plausible_mw: [700, 3000], includes: "Real demand of the connected national grid, as the operator's control system shows it. The source does not define it further.", includes_url: "https://sitr.cnd.com.pa/m/pub/data/sin.json", rooftop_solar: low, contains: []}
+  - {id: gt, name: "Guatemala", source: amm, key: "GT", lat: 14.7, lon: -90.7, time_zone: America/Guatemala, holidays: "GT", plausible_mw: [600, 3200], includes: "Demand of the connected national grid by the hour. The source does not define it further.", includes_url: "https://wl12.amm.org.gt/GraficaPW/graficaCombustible", rooftop_solar: low, contains: []}
+  - {id: pr, name: "Puerto Rico", source: genera, key: "PR", lat: 18.3, lon: -66.3, time_zone: America/Puerto_Rico, holidays: "PR", plausible_mw: [900, 4000], includes: "Generation of every large plant on the island. The island has no link to another grid, so it is close to demand plus network losses. Solar on roofs lowers the number.", includes_url: "https://operationdata.prepa.pr.gov/dataSource.js", rooftop_solar: high, contains: []}
+  - {id: fo, name: "Faroe Islands", source: sev, key: "FO", lat: 62.0, lon: -6.9, time_zone: Atlantic/Faroe, holidays: "FO", plausible_mw: [15, 110], includes: "Generation of every plant of SEV on the islands. There is no link to another grid, so it is close to demand plus network losses.", includes_url: "https://www.sev.fo/api/realtimemap/now", rooftop_solar: low, contains: []}
