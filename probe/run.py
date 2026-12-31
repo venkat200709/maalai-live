@@ -50,3 +50,4 @@ print(r.status_code, len(r.content), r.text[:900].replace("\n", " "))
 print("TAIL", r.text[-700:].replace("\n", " "))
 get("cr_rt", f"{U}?fecha={F}")
 get("hepco_legal", "https://www.hepco.co.jp/using/legal.html", 60000)
+# Thu Dec 31 08:09:43 UTC 2026

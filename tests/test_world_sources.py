@@ -176,6 +176,17 @@ def test_newfoundland_is_read_on_its_own_clock_and_yukon_in_utc() -> None:
     assert north[-1].measured_at == datetime(2026, 12, 31, 5, tzinfo=UTC)
 
 
+@pytest.mark.parametrize("header", ["2026-11-26", "nonsense", "Thu, 31 Dec 2026 07:00:00 GMT"])
+def test_an_odd_date_in_the_header_does_not_cost_the_answer(header: str) -> None:
+    client = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, content=b"x", headers={"last-modified": header})
+        )
+    )
+    written = Web(client).get("https://example.org/x").last_modified
+    assert written == (datetime(2026, 12, 31, 7, tzinfo=UTC) if "GMT" in header else None)
+
+
 def test_canadian_readings_without_a_value_are_left_out() -> None:
     body = (SAMPLES / "ccei_newfoundland.csv").read_bytes().replace(b",761,", b",,", 1)
     assert len(ccei.parse(Answer("https://example.org/x", body, THURSDAY))) == 9

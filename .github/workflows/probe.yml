@@ -18,6 +18,6 @@ jobs:
       - run: pip install --quiet '.[dev]'
       - run: |
           echo "### start"
-          python -m collector.run --data scratch --days 35 --sources ccei ccei_hourly cence simem
+          python -m collector.run --data scratch --days 35 --sources ccei ccei_hourly cence
           python probe/show.py
-          python -m collector.run --data scratch --days 1 --sources ccei cence
+          python -m collector.run --data scratch --days 1 --sources ccei ccei_hourly
