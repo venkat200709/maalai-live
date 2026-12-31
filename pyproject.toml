@@ -12,6 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+history = ["pandas==2.3.3", "openpyxl==3.1.5"]
 dev = ["pytest==9.2.0", "ruff==0.17.8", "mypy==2.5.0", "types-PyYAML==6.0.12.20261230"]
 
 [build-system]

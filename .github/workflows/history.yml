@@ -1,0 +1,50 @@
+name: history
+on:
+  workflow_dispatch:
+    inputs:
+      sources:
+        description: Names from sources/history.yaml, to try a few. Empty means all, for the release.
+        default: ""
+      replace:
+        description: Replace the release file. Work that names its checksum then has to be updated.
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: grid-history
+      SOURCES: ${{ inputs.sources }}
+    steps:
+      - name: Never replace the file by accident
+        if: ${{ !inputs.sources && !inputs.replace }}
+        run: |
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "The release $TAG exists. Start this workflow with replace switched on."; exit 1
+          fi
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet --editable '.[history]'
+      - name: Fetch past years
+        run: python -u tools/history.py --out history --sources $SOURCES
+      - name: Keep them as a release file
+        if: ${{ env.SOURCES == '' }}
+        run: |
+          (cd history && zip -q -0 ../grid-history.zip readings.parquet days.parquet grids.json)
+          sha256sum grid-history.zip | tee grid-history.zip.sha256; ls -l history grid-history.zip
+          python - > notes.md <<'PY'
+          import json
+          held = json.load(open("history/grids.json"))
+          print("Past electricity demand of whole grids, by hour or half hour. Industry is included: this is not household demand.\n")
+          for source in held["sources"].values():
+              print(f"- {source['credit']}. {source['note']} {source['address']}")
+          PY
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target main --title "Past demand of the world's grids" --notes-file notes.md
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber grid-history.zip grid-history.zip.sha256

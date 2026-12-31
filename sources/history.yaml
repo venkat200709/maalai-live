@@ -1,0 +1,121 @@
+sources:
+  eia:
+    name: U.S. Energy Information Administration, form EIA-930
+    years: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    address: https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/
+    licence: Public domain
+    credit: "Source: U.S. Energy Information Administration"
+    note: The adjusted demand, in which the agency has replaced impossible values.
+  energy_charts:
+    name: Energy-Charts, Fraunhofer ISE
+    years: [2023, 2024, 2025]
+    address: https://www.energy-charts.info/charts/power/data/
+    licence: Free for non-commercial use with attribution
+    credit: "Energy-Charts / Fraunhofer ISE, original data ENTSO-E"
+    note: ""
+  elexon:
+    name: Elexon Insights
+    years: [2023, 2024, 2025]
+    address: https://data.elexon.co.uk/bmrs/api/v1/demand/outturn
+    licence: Elexon BSC Public Data Licence
+    credit: Contains BSC information that is available from Elexon at no charge under the Elexon Public Data Licence
+    note: ""
+  energinet:
+    name: Energinet
+    years: [2023, 2024, 2025]
+    address: https://api.energidataservice.dk/dataset/ProductionConsumptionSettlement
+    licence: CC BY 4.0
+    credit: "Source: Energinet (www.energidataservice.dk)"
+    note: Settled gross consumption by hour.
+  aemo:
+    name: Australian Energy Market Operator
+    years: [2023, 2024, 2025]
+    address: https://aemo.com.au/aemo/data/nem/priceanddemand/
+    licence: AEMO general copyright permission, any purpose with attribution
+    credit: Source AEMO
+    note: Demand met by the market, which leaves out rooftop solar.
+  aemo_wa:
+    name: Australian Energy Market Operator, Western Australia
+    years: [2020, 2021, 2022]
+    address: https://data.wa.aemo.com.au/datafiles/load-summary/
+    licence: AEMO general copyright permission, any purpose with attribution
+    credit: Source AEMO
+    note: The last whole years before the market changed its files in October 2023.
+  emi:
+    name: Electricity Authority of New Zealand
+    years: [2023, 2024, 2025]
+    address: https://www.emi.ea.govt.nz/Wholesale/Datasets/Metered_data/Grid_export
+    licence: CC BY 4.0
+    credit: Electricity Authority of New Zealand, CC BY 4.0
+    note: Electricity metered as it leaves the national grid, both islands together.
+  ons:
+    name: Operador Nacional do Sistema Elétrico
+    years: [2016, 2017, 2018, 2023, 2024, 2025]
+    address: https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/curva-carga-ho/
+    licence: CC BY 4.0
+    credit: ONS, Dados Abertos, CC BY 4.0
+    note: Southern Brazil changed its clocks until February 2019. The early years show it with clock changes, the late ones without.
+  ieso:
+    name: Independent Electricity System Operator, Ontario
+    years: [2023, 2024, 2025]
+    address: https://reports-public.ieso.ca/public/Demand/
+    licence: IESO terms of use
+    credit: Copyright © 2004-2026 Independent Electricity System Operator, all rights reserved. This information is subject to the Terms of Use set out in the IESO's website (www.ieso.ca)
+    note: ""
+  hydroquebec:
+    name: Hydro-Québec
+    years: [2021, 2022, 2023]
+    address: https://www.hydroquebec.com/data/documents-donnees/donnees-ouvertes/xlsx/historique-demande/
+    licence: CC BY-NC 4.0
+    credit: Hydro-Québec, CC BY-NC 4.0
+    note: ""
+  cence:
+    name: Instituto Costarricense de Electricidad
+    years: [2023, 2024, 2025]
+    address: https://apps.grupoice.com/CenceWeb/data/sen/json/DemandaMW
+    licence: CC BY-SA 4.0
+    credit: ICE Costa Rica, División Operación y Control del Sistema Eléctrico, CC BY-SA 4.0
+    note: ""
+  japan:
+    name: Ihara and others, Time-Varying Grid CO2 Emission Factors Derived from TSO-Level Generation Mix in Japan
+    years: [2024, 2025]
+    address: https://zenodo.org/records/18396311/files/auxiliarly.zip?download=1
+    licence: CC BY 4.0
+    credit: Ihara, Fujimoto, Sugano, Mitsuoka and Hayashi (2026), https://doi.org/10.5281/zenodo.18396311, CC BY 4.0
+    note: April 2024 to March 2025. The utilities ask for consent before their own figures are passed on, so the file holds the course of demand as a share of the yearly mean and no megawatts.
+    share_only: true
+  taiwan:
+    name: Taiwan electricity generation and demand data
+    years: [2019, 2020, 2021]
+    address: https://zenodo.org/records/7537890/files/loadarea_10min_2017Jan_2022Jun.csv?download=1
+    licence: CC BY 4.0
+    credit: Taiwan electricity generation and demand data, https://doi.org/10.5281/zenodo.7537890, CC BY 4.0, from Taiwan Power Company
+    note: ""
+  thailand:
+    name: Thai Power System, Hourly Power Generation, Demand, and Cross-Border Flows
+    years: [2023, 2024]
+    address: https://zenodo.org/records/17109911/files/
+    licence: CC BY 4.0
+    credit: Thai Power System, https://doi.org/10.5281/zenodo.17109911, CC BY 4.0
+    note: The five regions added together.
+  pakistan:
+    name: NTDC Hourly Load Dataset
+    years: [2017, 2018, 2019]
+    address: https://zenodo.org/records/24023127/files/NTDC_2015_2020.csv?download=1
+    licence: CC0 1.0
+    credit: NTDC Hourly Load Dataset, https://doi.org/10.5281/zenodo.24023127, CC0
+    note: Demand that was met. Load was often cut in these years.
+grids:
+  - {id: nz, name: New Zealand, source: emi, lat: -39.5, lon: 175.0, time_zone: Pacific/Auckland, holidays: NZ, rooftop_solar: low}
+  - {id: cr, name: Costa Rica, source: cence, lat: 9.93, lon: -84.08, time_zone: America/Costa_Rica, holidays: CR, rooftop_solar: low}
+  - {id: th, name: Thailand, source: thailand, lat: 14.0, lon: 100.6, time_zone: Asia/Bangkok, holidays: TH, rooftop_solar: moderate}
+  - {id: pk, name: Pakistan, source: pakistan, lat: 31.5, lon: 73.5, time_zone: Asia/Karachi, holidays: PK, rooftop_solar: low}
+  - {id: jp-hokkaido, name: Hokkaido, source: japan, key: Hokkaido, lat: 43.06, lon: 141.35, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-tohoku, name: Tohoku, source: japan, key: Tohoku, lat: 38.27, lon: 140.87, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-tokyo, name: Tokyo, source: japan, key: TEPCO, lat: 35.68, lon: 139.69, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-chubu, name: Chubu, source: japan, key: Chubu, lat: 35.18, lon: 136.91, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-hokuriku, name: Hokuriku, source: japan, key: Hokuriku, lat: 36.7, lon: 137.21, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-kansai, name: Kansai, source: japan, key: Kansai, lat: 34.69, lon: 135.5, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-chugoku, name: Chugoku, source: japan, key: Chugoku, lat: 34.39, lon: 132.46, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-shikoku, name: Shikoku, source: japan, key: Shikoku, lat: 34.34, lon: 134.05, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: moderate}
+  - {id: jp-kyushu, name: Kyushu, source: japan, key: Kyushu, lat: 33.59, lon: 130.4, time_zone: Asia/Tokyo, holidays: JP, rooftop_solar: high}
