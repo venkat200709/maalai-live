@@ -105,6 +105,14 @@ sources:
     licence: CC0 1.0
     credit: NTDC Hourly Load Dataset, https://doi.org/10.5281/zenodo.24023127, CC0
     note: Demand that was met. Load was often cut in these years.
+  india:
+    name: Mukherjee, Kalita and Kumar, Electricity Demand, Solar and Wind Generation Data of India at 1-hour interval
+    years: [2024, 2025]
+    address: https://doi.org/10.17632/y58jknpgs8.2
+    file: by-hand/india-demand-2024-2025.xlsx
+    licence: CC BY 4.0
+    credit: Mukherjee, Kalita and Kumar (2025), https://doi.org/10.17632/y58jknpgs8.2, CC BY 4.0
+    note: January 2024 to 24 June 2025, from Grid India's load despatch centre for the North-East. Mendeley Data refuses programs, so a person downloaded the file on 31 December 2026. Hours in which every value of the hour before stands again are left out.
 grids:
   - {id: nz, name: New Zealand, source: emi, lat: -39.5, lon: 175.0, time_zone: Pacific/Auckland, holidays: NZ, rooftop_solar: low}
   - {id: cr, name: Costa Rica, source: cence, lat: 9.93, lon: -84.08, time_zone: America/Costa_Rica, holidays: CR, rooftop_solar: low}

@@ -8,7 +8,7 @@ Collects electricity demand from public grid data around the world, about every 
 - `samples/` holds one recorded answer per source, which the tests read.
 - `docs/runbooks/source-broken.md` says what to do when a source stops. A daily workflow checks every source and fails, with a reason, when one has gone silent.
 - The [`data` branch](../../tree/data) holds the readings in monthly Parquet files, the raw answers beside them, `world.json` with the last 36 days on a 30-minute step, `countries.json` and `status.json`.
-- `sources/history.yaml` lists 15 sources of past years, and `tools/history.py` fetches them. The workflow `history` puts the result into the release [`grid-history`](../../releases/tag/grid-history).
+- `sources/history.yaml` lists 16 sources of past years, and `tools/history.py` fetches them. A file that a site gives only to people is downloaded by hand and lies in `sources/by-hand`. The workflow `history` puts the result into the release [`grid-history`](../../releases/tag/grid-history).
 - [Releases](../../releases) keep the source files of the household data, each with its checksum, and a clean copy of the London table. `tools/clean_london.py` builds that copy and refuses to publish it unless its rows and kWh equal the totals of the Spark lakehouse.
 
 The collected numbers are the demand of whole grids, industry included. They are not household demand.

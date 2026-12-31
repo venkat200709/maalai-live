@@ -1,4 +1,5 @@
 import io
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -96,3 +97,46 @@ def test_only_south_australia_may_fall_below_zero() -> None:
     parts = [history.tidy(grid, began, [-5.0, 5.0], 60) for grid in ("au-sa", "gb")]
     kept = history.clean(parts, {"years": [2024]}, grids)
     assert kept.groupby("grid").size().to_dict() == {"au-sa": 2, "gb": 1}
+
+
+def test_india_leaves_out_hours_that_stand_still_and_the_totals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hours = [f"01-01-2024 0{hour}:00:00" for hour in range(4)]
+    names = ["Timestamp", "Demand (MW)", "Wind (MW)", "Solar (MW)", "Total Generation (MW)"]
+    values = [[150e3, 1, 0, 9], [150e3, 1, 0, 9], [150e3, 2, 0, 9], [160e3, 2, 0, 9]]
+    rows = [[hour, *value] for hour, value in zip(hours, values, strict=True)]
+    rows += [["Maximum", *values[-1]], ["Timestamp", *[hours[-1]] * 4]]
+    pd.DataFrame(rows, columns=names).to_excel(tmp_path / "in.xlsx", sheet_name="Report", index=False)
+    monkeypatch.setattr(history, "FOLDER", tmp_path)
+    (found,) = history.india({"file": "in.xlsx"}, {})
+    assert found["began"].iloc[0] == pd.Timestamp("2023-12-31 18:30", tz="UTC")
+    assert found["megawatts"].isna().tolist() == [False, True, False, False]
+
+
+def result(folder: Path, sources: dict[str, str]) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+    began = pd.date_range("2024-01-01", periods=2, freq=HOUR, tz="UTC")
+    rows = pd.concat([history.tidy(grid, began, [1.0, 2.0], 60) for grid in sources])
+    days, about = history.described(rows, sources)
+    record = {"sources": {source: {} for source in sources.values()}, "grids": about}
+    folder.mkdir()
+    rows.to_parquet(folder / "readings.parquet", index=False)
+    days.to_parquet(folder / "days.parquet", index=False)
+    (folder / "grids.json").write_text(json.dumps(record), encoding="utf-8")
+    return rows, days, record
+
+
+def test_one_source_joins_an_earlier_result_and_the_others_stay(tmp_path: Path) -> None:
+    result(tmp_path / "held", {"gb": "elexon", "th": "thailand"})
+    new = result(tmp_path / "new", {"in": "india", "th": "thailand"})
+    rows, days, record = history.added(*new, tmp_path / "held")
+    assert rows.groupby("grid").size().to_dict() == {"gb": 2, "in": 2, "th": 2}
+    assert days["grid"].unique().tolist() == ["gb", "in", "th"]
+    assert [grid["grid"] for grid in record["grids"]] == ["gb", "in", "th"]
+    assert record["sources"].keys() == {"elexon", "thailand", "india"}
+
+
+def test_two_sources_never_hold_the_same_grid(tmp_path: Path) -> None:
+    result(tmp_path / "held", {"gb": "elexon"})
+    with pytest.raises(SystemExit):
+        history.added(*result(tmp_path / "new", {"gb": "energy_charts"}), tmp_path / "held")
