@@ -9,7 +9,7 @@ from collector import export
 from collector.adapters import ADAPTERS
 from collector.adapters.base import FormatError
 from collector.checks import NEAR, check
-from collector.config import Grid, Source, load
+from collector.config import Grid, Source, load, load_countries
 from collector.store import Row, Store
 from collector.web import Answer, FetchError, Web
 
@@ -107,6 +107,8 @@ def collect(
     stored = store.readings.latest("grid")
     latest = {grid: stored.get(grid) for grid in mine}
     runs = [run for run in store.runs.since(now - LONGEST_GAP) if run["source"] == source.id]
+    if reach is None and runs and now - runs[-1]["started_at"] < timedelta(minutes=source.ask_minutes):
+        return None
     adapter = ADAPTERS[source.id]
     until = reached(latest, adapter.together, bool(runs) and runs[-1]["ok"], now)
     if reach is None and now - until < timedelta(minutes=source.interval_minutes):
@@ -136,6 +138,8 @@ def collect(
         run["latest"] = max(moment for _, moment in found)
     run["ok"] = not faults
     run["error"] = "; ".join(faults)[:300] or None
+    if adapter.raw == "newest":
+        store.raw.forget("url", {answer.url for answer in answers})
     store.raw.merge(
         [
             {
@@ -144,7 +148,7 @@ def collect(
                 "received_at": answer.received_at,
                 "last_modified": answer.last_modified,
                 "sha256": answer.sha256,
-                "body": answer.body,
+                "body": b"" if adapter.raw == "none" else answer.body,
             }
             for answer in answers
         ],
@@ -177,6 +181,11 @@ def main() -> int:
         print(f"{key}: {outcome}, {run['new_readings']} new, latest {run['latest']}, {run['seconds']} s")
     store.runs.merge(runs, now)
     export.write(options.data / "world.json", export.world(store, sources, chosen, now))
+    covered = export.coverage(store, sources, chosen, load_countries(grids), now)
+    export.write(options.data / "countries.json", covered)
+    print(
+        f"{covered['live_share']:.1%} of world demand is live, {covered['collected_share']:.1%} is collected"
+    )
     export.write(options.data / "status.json", export.status(store, wanted, now))
     return 1 if runs and not any(run["ok"] for run in runs) else 0
 

@@ -94,6 +94,12 @@ class Table:
         pq.write_table(table, fresh, compression="zstd", compression_level=15)
         fresh.replace(path)
 
+    def forget(self, by: str, values: set[Any]) -> None:
+        held = self.read(self.current)
+        kept = [row for row in held if row[by] not in values]
+        if len(kept) < len(held):
+            self.write(self.current, kept, 0)
+
     def merge(self, rows: list[Row], now: datetime, keep_first: bool = False) -> None:
         held = self.index(self.read(self.current))
         merged = self.index(rows) | held if keep_first else held | self.index(rows)

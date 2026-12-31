@@ -12,7 +12,7 @@ from collector.config import load
 from collector.web import Answer
 
 SAMPLES = Path(__file__).parent.parent / "samples"
-SEEN = datetime(2026, 12, 30, 16, 40, tzinfo=UTC)
+SEEN = datetime(2026, 12, 31, 7, 10, tzinfo=UTC)
 
 
 def at(*parts: int) -> datetime:
@@ -30,6 +30,37 @@ CASES = {
     "taipower": (answer("taipower_load.json"), "TW", at(2026, 12, 30, 16, 20), 26049, 1),
     "eco2mix": (answer("eco2mix.json"), "FR", at(2026, 12, 30, 16, 15), 59325, None),
     "ons": (answer("ons_seco.json"), "SECO", at(2026, 12, 30, 16), 61029.055, 75),
+    "adme": (answer("adme_hourly.ods"), "UY", at(2026, 12, 31, 5), 1177.581, 51),
+    "aemo_wa": (answer("aemo_wa_day.json"), "WEM", at(2026, 12, 27, 0), 1494.72034, 288),
+    "aeso": (answer("aeso_current.html"), "AB", at(2026, 12, 30, 18, 31), 11833, 1),
+    "edf": (
+        answer("edf_reunion.json", "https://opendata-reunion.edf.fr/data-fair/x"),
+        "reunion",
+        at(2026, 12, 30, 18, 25),
+        430.824,
+        4,
+    ),
+    "eia": (answer("eia_demand.json"), "HST", at(2026, 12, 30, 16), 50, 24),
+    "emi": (answer("emi_nodal.csv"), "North Island", at(2026, 12, 29, 11), 2160.373, 2),
+    "energinet": (answer("energinet_exchange.json"), "DK2", at(2026, 12, 30, 18, 25), 2112.75, 12),
+    "energy_charts": (
+        answer(
+            "energy_charts_xk.json", "https://www.energy-charts.info/charts/power/data/xk/week_2026_53.json"
+        ),
+        "xk",
+        at(2026, 12, 30, 12),
+        1091.7,
+        62,
+    ),
+    "hydroquebec": (answer("hydroquebec_demand.json"), "QC", at(2026, 12, 30, 5), 24056, 105),
+    "ieso": (answer("ieso_totals.xml"), "ON", at(2026, 12, 31, 5), 15882, 12),
+    "smard": (
+        answer("smard_lu.json", "https://www.smard.de/app/chart_data/410/LU/410_LU_quarterhour_1.json"),
+        "LU",
+        at(2026, 12, 30, 16, 45),
+        660.84,
+        264,
+    ),
 }
 
 

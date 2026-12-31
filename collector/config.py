@@ -1,3 +1,5 @@
+import csv
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -7,6 +9,7 @@ import yaml
 
 SOLAR = ("low", "moderate", "high")
 GRIDS_FILE = Path(__file__).resolve().parent.parent / "sources" / "grids.yaml"
+COUNTRIES_FILE = GRIDS_FILE.with_name("countries.csv")
 
 
 @dataclass(frozen=True)
@@ -23,6 +26,8 @@ class Source:
     terms_note: str
     proven: str
     averaged_minutes: int = 0
+    ask_minutes: int = 0
+    late_hours: int = 0
 
 
 @dataclass(frozen=True)
@@ -40,6 +45,7 @@ class Grid:
     rooftop_solar: str
     contains: tuple[str, ...]
     includes_url: str = ""
+    averaged_minutes: int | None = None
     subdivision: str | None = None
     rest_days: tuple[int, ...] = (5, 6)
 
@@ -58,6 +64,8 @@ def load(path: Path = GRIDS_FILE) -> tuple[dict[str, Source], dict[str, Grid]]:
         grid = Grid(**{**record, **lists})
         if grid.source not in sources:
             raise ValueError(f"{grid.id} names an unknown source: {grid.source}")
+        if not isinstance(grid.id, str) or not isinstance(grid.key, str):
+            raise ValueError(f"{grid.name} needs quotes around its id or key")
         if grid.id in grids:
             raise ValueError(f"{grid.id} appears twice")
         if grid.rooftop_solar not in SOLAR:
@@ -69,3 +77,36 @@ def load(path: Path = GRIDS_FILE) -> tuple[dict[str, Source], dict[str, Grid]]:
         if missing:
             raise ValueError(f"{grid.id} contains unknown grids: {sorted(missing)}")
     return sources, grids
+
+
+@dataclass(frozen=True)
+class Country:
+    code: str
+    name: str
+    lat: float
+    lon: float
+    yearly_twh: float | None
+    year: int | None
+    whole: bool
+    grids: tuple[str, ...]
+
+
+def load_countries(grids: Collection[str], path: Path = COUNTRIES_FILE) -> list[Country]:
+    countries = []
+    with path.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            country = Country(
+                code=row["code"],
+                name=row["name"],
+                lat=float(row["lat"]),
+                lon=float(row["lon"]),
+                yearly_twh=float(row["yearly_twh"]) if row["yearly_twh"] else None,
+                year=int(row["year"]) if row["year"] else None,
+                whole=row["whole"] == "yes",
+                grids=tuple(row["grids"].split()),
+            )
+            missing = set(country.grids) - set(grids)
+            if missing:
+                raise ValueError(f"{country.name} names unknown grids: {sorted(missing)}")
+            countries.append(country)
+    return countries
