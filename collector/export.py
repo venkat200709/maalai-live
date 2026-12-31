@@ -10,11 +10,15 @@ from zoneinfo import ZoneInfo
 
 import holidays
 
-from collector.config import Grid, Source
+from collector.config import Country, Grid, Source
 from collector.store import Row, Store
 
 STEP = timedelta(minutes=30)
 HISTORY = timedelta(days=36)
+USUAL = timedelta(days=30)
+COLLECTED_EVERY = 15
+LATE = 3
+HOURS_A_YEAR = 8766
 
 
 def binned(moment: datetime) -> datetime:
@@ -49,6 +53,17 @@ def write(path: Path, content: Any) -> None:
     path.write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def averaged_over(grid: Grid, source: Source) -> int:
+    return source.averaged_minutes if grid.averaged_minutes is None else grid.averaged_minutes
+
+
+def is_live(grid: Grid, source: Source, latest: datetime | None, now: datetime) -> bool:
+    if latest is None:
+        return False
+    ended = latest + timedelta(minutes=averaged_over(grid, source))
+    return now - ended <= LATE * timedelta(minutes=max(source.interval_minutes, COLLECTED_EVERY))
+
+
 def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now: datetime) -> dict[str, Any]:
     start = binned(now - HISTORY)
     by_grid: dict[str, list[Row]] = defaultdict(list)
@@ -60,9 +75,7 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
         rows = by_grid[grid.id]
         latest = max(rows, key=lambda row: row["measured_at"]) if rows else None
         zone = ZoneInfo(grid.time_zone)
-        averaged = (
-            sources[grid.source].averaged_minutes if grid.averaged_minutes is None else grid.averaged_minutes
-        )
+        averaged = averaged_over(grid, sources[grid.source])
         records.append(
             asdict(grid)
             | {
@@ -100,3 +113,54 @@ def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any
             "last_error_at": iso(failed["started_at"]) if failed else None,
         }
     return {"generated_at": iso(now), "sources": report}
+
+
+def share(country: Country, means: dict[str, float], grids: set[str]) -> float:
+    seen = grids & set(country.grids)
+    if not seen or not country.yearly_twh:
+        return 0.0
+    if country.whole and seen == set(country.grids):
+        return 1.0
+    yearly_twh = sum(means[grid] for grid in seen) * HOURS_A_YEAR / 1e6
+    return min(1.0, yearly_twh / country.yearly_twh)
+
+
+def coverage(
+    store: Store,
+    sources: dict[str, Source],
+    grids: dict[str, Grid],
+    countries: list[Country],
+    now: datetime,
+) -> dict[str, Any]:
+    latest: dict[str, datetime] = {}
+    values: dict[str, list[float]] = defaultdict(list)
+    for row in store.readings.since(now - USUAL):
+        if row["flag"] == "ok" and row["grid"] in grids:
+            values[row["grid"]].append(row["megawatts"])
+            measured_at: datetime = row["measured_at"]
+            latest[row["grid"]] = max(measured_at, latest.get(row["grid"], measured_at))
+    means = {grid: fmean(megawatts) for grid, megawatts in values.items()}
+    live = {key for key in means if is_live(grids[key], sources[grids[key].source], latest[key], now)}
+    whole_world = sum(country.yearly_twh or 0 for country in countries)
+    records, live_twh, collected_twh = [], 0.0, 0.0
+    for country in countries:
+        collected_share, live_share = share(country, means, set(means)), share(country, means, live)
+        collected_twh += collected_share * (country.yearly_twh or 0)
+        live_twh += live_share * (country.yearly_twh or 0)
+        newest = max((latest[grid] for grid in country.grids if grid in latest), default=None)
+        records.append(
+            asdict(country)
+            | {
+                "collected_share": round(collected_share, 3),
+                "live_share": round(live_share, 3),
+                "newest_reading": iso(newest),
+            }
+        )
+    return {
+        "generated_at": iso(now),
+        "credit": "Yearly demand: Ember, CC BY 4.0, through Our World in Data. Places: Natural Earth.",
+        "world_twh": round(whole_world, 1),
+        "collected_share": round(collected_twh / whole_world, 4),
+        "live_share": round(live_twh / whole_world, 4),
+        "countries": records,
+    }

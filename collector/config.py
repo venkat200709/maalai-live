@@ -1,3 +1,5 @@
+import csv
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -7,6 +9,7 @@ import yaml
 
 SOLAR = ("low", "moderate", "high")
 GRIDS_FILE = Path(__file__).resolve().parent.parent / "sources" / "grids.yaml"
+COUNTRIES_FILE = GRIDS_FILE.with_name("countries.csv")
 
 
 @dataclass(frozen=True)
@@ -74,3 +77,36 @@ def load(path: Path = GRIDS_FILE) -> tuple[dict[str, Source], dict[str, Grid]]:
         if missing:
             raise ValueError(f"{grid.id} contains unknown grids: {sorted(missing)}")
     return sources, grids
+
+
+@dataclass(frozen=True)
+class Country:
+    code: str
+    name: str
+    lat: float
+    lon: float
+    yearly_twh: float | None
+    year: int | None
+    whole: bool
+    grids: tuple[str, ...]
+
+
+def load_countries(grids: Collection[str], path: Path = COUNTRIES_FILE) -> list[Country]:
+    countries = []
+    with path.open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            country = Country(
+                code=row["code"],
+                name=row["name"],
+                lat=float(row["lat"]),
+                lon=float(row["lon"]),
+                yearly_twh=float(row["yearly_twh"]) if row["yearly_twh"] else None,
+                year=int(row["year"]) if row["year"] else None,
+                whole=row["whole"] == "yes",
+                grids=tuple(row["grids"].split()),
+            )
+            missing = set(country.grids) - set(grids)
+            if missing:
+                raise ValueError(f"{country.name} names unknown grids: {sorted(missing)}")
+            countries.append(country)
+    return countries

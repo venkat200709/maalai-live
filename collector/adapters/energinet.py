@@ -6,7 +6,7 @@ from collector.adapters.base import Adapter, FormatError, Request, Value, gather
 from collector.web import Answer, Web
 
 URL = "https://api.energidataservice.dk/dataset/ElectricityProdex5MinRealtime"
-LONGEST = timedelta(days=7)
+LONGEST = timedelta(days=36)
 MADE = ("ProductionLt100MW", "ProductionGe100MW", "OffshoreWindPower", "OnshoreWindPower", "SolarPower")
 BROUGHT = (
     "ExchangeGreatBelt",
