@@ -26,14 +26,9 @@ jobs:
       - run: pip install --quiet .
       - name: Open the data branch
         run: |
-          if git ls-remote --exit-code --heads origin data; then
-            git fetch --depth 1 origin data
-            git worktree add --detach data origin/data
-          else
-            git worktree add --detach --no-checkout data
-            git -C data read-tree --empty
-          fi
-          echo "BASE=$(git ls-remote --heads origin data | cut -f1)" >> "$GITHUB_ENV"
+          git fetch --depth 1 origin data
+          git worktree add --detach data FETCH_HEAD
+          echo "BASE=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
       - name: Collect
         env:
           DAYS: ${{ inputs.days }}
@@ -47,9 +42,25 @@ jobs:
           git add --all
           git commit --quiet --message "data: readings to $(date -u +%FT%H:%MZ)"
           git push --quiet --force-with-lease=refs/heads/data:"$BASE" origin snapshot:refs/heads/data
+          git log -1 --format='saved as %H'
           du -sh --exclude=.git .
       - name: Keep the schedule switched on
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/collect.yml/enable"
+  next:
+    needs: collect
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUNS: repos/${{ github.repository }}/actions/workflows/collect.yml
+    steps:
+      - run: sleep 12m
+      - name: Ask for the next run unless one is waiting
+        run: |
+          waiting=$(gh api "$RUNS/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed" and .id != ${{ github.run_id }})] | length')
+          echo "$waiting waiting"
+          if [ "$waiting" = 0 ]; then gh api --method POST "$RUNS/dispatches" -f ref=main; fi

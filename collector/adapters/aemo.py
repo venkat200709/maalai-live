@@ -3,6 +3,7 @@ import io
 import re
 import time
 import zipfile
+import zlib
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -44,16 +45,21 @@ def fetch(web: Web, since: datetime, now: datetime) -> Iterator[Answer]:
         time.sleep(PAUSE)
 
 
-def tables(body: bytes) -> Iterator[str]:
+def unpacked(body: bytes, left: list[int]) -> Iterator[tuple[str, bytes]]:
     with zipfile.ZipFile(io.BytesIO(body)) as archive:
-        if sum(entry.file_size for entry in archive.infolist()) > MAX_BYTES:
-            raise FormatError("aemo: the archive unpacks to too much")
         for entry in archive.infolist():
-            content = archive.read(entry)
-            if entry.filename.lower().endswith(".zip"):
-                yield from tables(content)
-            else:
-                yield content.decode("utf-8")
+            left[0] -= entry.file_size
+            if left[0] < 0:
+                raise FormatError("aemo: the archive unpacks to too much")
+            yield entry.filename.lower(), archive.read(entry)
+
+
+def tables(body: bytes) -> Iterator[str]:
+    left = [MAX_BYTES]
+    for name, content in unpacked(body, left):
+        inner = unpacked(content, left) if name.endswith(".zip") else [(name, content)]
+        for _, table in inner:
+            yield table.decode("utf-8")
 
 
 def parse(answer: Answer) -> list[Value]:
@@ -69,9 +75,9 @@ def parse(answer: Answer) -> list[Value]:
                     ends = datetime.strptime(record["INTERVAL_DATETIME"], "%Y/%m/%d %H:%M:%S")
                     measured = ends.replace(tzinfo=MARKET_TIME).astimezone(UTC) - HALF_HOUR
                     values.append(Value(record["REGIONID"], measured, float(record["OPERATIONAL_DEMAND"])))
-    except (KeyError, IndexError, ValueError, zipfile.BadZipFile) as error:
+    except (KeyError, IndexError, ValueError, zipfile.BadZipFile, zlib.error) as error:
         raise FormatError(f"aemo: {error!r}") from error
     return values
 
 
-AEMO = Adapter(fetch, parse)
+AEMO = Adapter(fetch, parse, together=True)

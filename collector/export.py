@@ -82,11 +82,13 @@ def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any
         mine = [run for run in runs if run["source"] == source]
         good = [run for run in mine if run["ok"]]
         latest = [run["latest"] for run in good if run["latest"]]
+        failed = next((run for run in reversed(mine) if not run["ok"]), None)
         report[source] = {
             "runs_30_days": len(mine),
             "succeeded_30_days": len(good),
             "last_success": iso(max((run["started_at"] for run in good), default=None)),
             "latest_reading": iso(max(latest, default=None)),
-            "last_error": next((run["error"] for run in reversed(mine) if not run["ok"]), None),
+            "last_error": failed["error"] if failed else None,
+            "last_error_at": iso(failed["started_at"]) if failed else None,
         }
     return {"generated_at": iso(now), "sources": report}

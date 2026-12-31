@@ -20,6 +20,7 @@ class Value:
 class Adapter:
     fetch: Callable[[Web, datetime, datetime], Iterator[Answer]]
     parse: Callable[[Answer], list[Value]]
+    together: bool = False
 
 
 def days(first: date, last: date) -> Iterator[date]:
