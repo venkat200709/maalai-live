@@ -43,11 +43,16 @@ def get(name, url, keep=60000):
 
 
 print("### start")
+get("cr_js", "https://apps.grupoice.com/CenceWeb/files/file-js/util.common.Utils.js", 60000)
+import re
+from datetime import datetime, timedelta
+now = datetime(2026, 12, 31, 23, 59, 59)
 B = "https://apps.grupoice.com/CenceWeb/data/sen/json/OperacionTiempoReal?fecha="
-for i, f in enumerate(["202612312359", "20261231235959", "20261231"]):
-    get(f"crt{i}", B + f, 60000)
-get("cr_du", "https://apps.grupoice.com/CenceWeb/js/DateUtils.js", 20000)
-get("hepco_u", "https://www.hepco.co.jp/using/using.html", 60000)
-S = "https://api.statcan.gc.ca/hfed-dehf/sdmx/rest/data/CCEI,DF_HFED_"
-get("ccei_nl", S + "NL,1.0/N...DEMAND?startPeriod=2026-12-31T06:00:00&dimensionAtObservation=AllDimensions&format=csv")
-get("ccei_yk", S + "YK,1.0/N...TOTAL?startPeriod=2026-12-30T18:00:00&dimensionAtObservation=AllDimensions&format=csv")
+for i, f in enumerate(["%Y-%m-%d %H:%M:%S", "%Y%m%d%H%M%S.000", "%Y-%m-%dT%H:%M:%S", "%Y%m%d %H%M", "%d/%m/%Y %H:%M"]):
+    r = client.get("https://apps.grupoice.com/CenceWeb/data/sen/json/OperacionTiempoReal", params={"fecha": now.strftime(f)})
+    print(f, r.status_code, len(r.content), r.text[:300].replace("\n", " "))
+    if r.status_code == 200:
+        print(r.text[-900:].replace("\n", " "))
+        break
+t = client.get("https://www.hepco.co.jp/using/using.html").text
+print(re.findall(r'<a[^>]+href="([^"]+)"[^>]*>([^<]{2,40})', t)[-25:])
