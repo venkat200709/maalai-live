@@ -23,6 +23,8 @@ class Source:
     terms_note: str
     proven: str
     averaged_minutes: int = 0
+    ask_minutes: int = 0
+    late_hours: int = 0
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,7 @@ class Grid:
     rooftop_solar: str
     contains: tuple[str, ...]
     includes_url: str = ""
+    averaged_minutes: int | None = None
     subdivision: str | None = None
     rest_days: tuple[int, ...] = (5, 6)
 
@@ -58,6 +61,8 @@ def load(path: Path = GRIDS_FILE) -> tuple[dict[str, Source], dict[str, Grid]]:
         grid = Grid(**{**record, **lists})
         if grid.source not in sources:
             raise ValueError(f"{grid.id} names an unknown source: {grid.source}")
+        if not isinstance(grid.id, str) or not isinstance(grid.key, str):
+            raise ValueError(f"{grid.name} needs quotes around its id or key")
         if grid.id in grids:
             raise ValueError(f"{grid.id} appears twice")
         if grid.rooftop_solar not in SOLAR:

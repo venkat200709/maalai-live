@@ -1,12 +1,42 @@
-from collector.adapters import aemo, caiso, eco2mix, elexon, npp, ons, taipower
+from collector.adapters import (
+    adme,
+    aemo,
+    aemo_wa,
+    aeso,
+    caiso,
+    eco2mix,
+    edf,
+    eia,
+    elexon,
+    emi,
+    energinet,
+    energy_charts,
+    hydroquebec,
+    ieso,
+    npp,
+    ons,
+    smard,
+    taipower,
+)
 from collector.adapters.base import Adapter
 
 ADAPTERS: dict[str, Adapter] = {
+    "adme": adme.ADME,
     "aemo": aemo.AEMO,
+    "aemo_wa": aemo_wa.AEMO_WA,
+    "aeso": aeso.AESO,
     "caiso": caiso.CAISO,
     "eco2mix": eco2mix.ECO2MIX,
+    "edf": edf.EDF,
+    "eia": eia.EIA,
     "elexon": elexon.ELEXON,
+    "emi": emi.EMI,
+    "energinet": energinet.ENERGINET,
+    "energy_charts": energy_charts.ENERGY_CHARTS,
+    "hydroquebec": hydroquebec.HYDROQUEBEC,
+    "ieso": ieso.IESO,
     "npp": npp.NPP,
     "ons": ons.ONS,
+    "smard": smard.SMARD,
     "taipower": taipower.TAIPOWER,
 }

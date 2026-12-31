@@ -29,10 +29,14 @@ def rest_dates(grid: Grid, first: date, last: date) -> list[str]:
     return [day.isoformat() for day in spanned if day.weekday() in grid.rest_days or day in calendar]
 
 
-def series(rows: Iterable[Row], start: datetime, now: datetime) -> list[int | None]:
+def series(
+    rows: Iterable[Row], start: datetime, now: datetime, averaged_minutes: int = 0
+) -> list[int | None]:
     bins: dict[datetime, list[float]] = defaultdict(list)
+    covered = max(1, timedelta(minutes=averaged_minutes) // STEP)
     for row in rows:
-        bins[binned(row["measured_at"])].append(row["megawatts"])
+        for step in range(covered):
+            bins[binned(row["measured_at"]) + STEP * step].append(row["megawatts"])
     slots = int((binned(now) - start) / STEP) + 1
     return [round(fmean(bins[at])) if (at := start + STEP * slot) in bins else None for slot in range(slots)]
 
@@ -56,13 +60,17 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
         rows = by_grid[grid.id]
         latest = max(rows, key=lambda row: row["measured_at"]) if rows else None
         zone = ZoneInfo(grid.time_zone)
+        averaged = (
+            sources[grid.source].averaged_minutes if grid.averaged_minutes is None else grid.averaged_minutes
+        )
         records.append(
             asdict(grid)
             | {
+                "averaged_minutes": averaged,
                 "latest": latest
                 and {"measured_at": iso(latest["measured_at"]), "megawatts": latest["megawatts"]},
                 "rest": rest_dates(grid, start.astimezone(zone).date(), now.astimezone(zone).date()),
-                "series": series(rows, start, now),
+                "series": series(rows, start, now, averaged),
             }
         )
     used = {grid.source for grid in grids.values()}

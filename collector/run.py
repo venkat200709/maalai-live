@@ -107,6 +107,8 @@ def collect(
     stored = store.readings.latest("grid")
     latest = {grid: stored.get(grid) for grid in mine}
     runs = [run for run in store.runs.since(now - LONGEST_GAP) if run["source"] == source.id]
+    if reach is None and runs and now - runs[-1]["started_at"] < timedelta(minutes=source.ask_minutes):
+        return None
     adapter = ADAPTERS[source.id]
     until = reached(latest, adapter.together, bool(runs) and runs[-1]["ok"], now)
     if reach is None and now - until < timedelta(minutes=source.interval_minutes):
@@ -136,6 +138,8 @@ def collect(
         run["latest"] = max(moment for _, moment in found)
     run["ok"] = not faults
     run["error"] = "; ".join(faults)[:300] or None
+    if adapter.raw == "newest":
+        store.raw.forget("url", {answer.url for answer in answers})
     store.raw.merge(
         [
             {
@@ -144,7 +148,7 @@ def collect(
                 "received_at": answer.received_at,
                 "last_modified": answer.last_modified,
                 "sha256": answer.sha256,
-                "body": answer.body,
+                "body": b"" if adapter.raw == "none" else answer.body,
             }
             for answer in answers
         ],

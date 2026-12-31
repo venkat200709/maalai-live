@@ -32,7 +32,7 @@ def problems(report: dict[str, Any], sources: dict[str, Source], now: datetime) 
         allowed = max(SILENT, timedelta(minutes=source.interval_minutes) * BEHIND)
         if success is None or success > allowed:
             found.append(f"{key} last answered well at {state['last_success']}: {state['last_error']}")
-        elif reading is None or reading > allowed:
+        elif reading is None or reading > allowed + timedelta(hours=source.late_hours):
             found.append(f"{key} answers, but its newest reading is from {state['latest_reading']}")
     return found
 

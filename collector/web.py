@@ -17,6 +17,10 @@ class FetchError(Exception):
     pass
 
 
+class MissingError(FetchError):
+    pass
+
+
 @dataclass(frozen=True)
 class Answer:
     url: str
@@ -50,6 +54,8 @@ class Web:
                 with self.client.stream("GET", url, params=params) as response:
                     if response.status_code == 200:
                         return self.read(response)
+                    if response.status_code == 404:
+                        raise MissingError(f"{url}: HTTP 404")
                     problem = f"HTTP {response.status_code}"
                     if response.status_code not in RETRY:
                         break
