@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -5,7 +6,7 @@ from zoneinfo import ZoneInfo
 import httpx
 import pytest
 
-from collector.adapters import aemo_wa, eia, emi, energy_charts, ieso, smard
+from collector.adapters import aemo_wa, ccei, cence, eia, emi, energy_charts, ieso, simem, smard
 from collector.adapters.base import Adapter, FormatError, gather, on_clock
 from collector.config import load
 from collector.export import series
@@ -164,3 +165,72 @@ def test_an_hourly_mean_fills_both_half_hours() -> None:
     now = start + timedelta(hours=1)
     assert series(rows, start, now, 60) == [100, 100, None]
     assert series(rows, start, now, 5) == [100, None, None]
+
+
+def test_newfoundland_is_read_on_its_own_clock_and_yukon_in_utc() -> None:
+    island = ccei.parse(
+        Answer("https://example.org/x", (SAMPLES / "ccei_newfoundland.csv").read_bytes(), THURSDAY)
+    )
+    north = ccei.parse(Answer("https://example.org/x", (SAMPLES / "ccei_yukon.csv").read_bytes(), THURSDAY))
+    assert island[0].measured_at == datetime(2026, 12, 31, 7, 4, tzinfo=UTC)
+    assert north[-1].measured_at == datetime(2026, 12, 31, 5, tzinfo=UTC)
+
+
+def test_canadian_readings_without_a_value_are_left_out() -> None:
+    body = (SAMPLES / "ccei_newfoundland.csv").read_bytes().replace(b",761,", b",,", 1)
+    assert len(ccei.parse(Answer("https://example.org/x", body, THURSDAY))) == 9
+
+
+def test_a_silent_province_does_not_cost_the_others() -> None:
+    since = THURSDAY - timedelta(hours=3)
+    pages = asked(ccei.CCEI, since, THURSDAY, missing="HFED_PE")
+    assert len(pages) == 4
+    assert all("startPeriod=2026-12-31T03%3A10%3A00" in page for page in pages)
+
+
+def test_costa_rica_is_read_live_and_then_reviewed() -> None:
+    pages = asked(cence.CENCE, THURSDAY, THURSDAY)
+    assert [page.split("/")[-1].split("?")[0] for page in pages] == [
+        "OperacionTiempoReal",
+        "OperacionTiempoReal",
+        "DemandaMW",
+    ]
+    assert "20261230" in pages[0]
+    assert "20261231" in pages[1]
+    assert "inicio=20261228&fin=20261231" in pages[2]
+    reviewed = cence.parse(
+        Answer("https://example.org/x", (SAMPLES / "cence_settled.json").read_bytes(), THURSDAY)
+    )
+    assert len(reviewed) == 7
+    assert reviewed[0].measured_at == datetime(2026, 12, 29, 6, tzinfo=UTC)
+    assert reviewed[0].megawatts == 1315.08
+
+
+def test_colombia_is_asked_in_short_pieces_and_far_enough_back() -> None:
+    assert len(asked(simem.SIMEM, THURSDAY - timedelta(days=35), THURSDAY)) == 4
+    [page] = asked(simem.SIMEM, THURSDAY, THURSDAY)
+    assert "startDate=2026-12-23&endDate=2026-12-31" in page
+
+
+def test_colombia_uses_the_last_settlement_run() -> None:
+    def row(version: str, value: float) -> dict[str, object]:
+        return {
+            "CodigoVariable": "DdaReal",
+            "FechaHora": "2026-11-25 00:00:00",
+            "Version": version,
+            "Valor": value,
+            "UnidadMedida": "kWh",
+            "CodigoDuracion": "PT1H",
+        }
+
+    rows = [row("TXF", 3000), row("TXF", 4000), row("TX2", 1000), row("TXR", 2000)]
+    [value] = simem.parse(
+        Answer("https://example.org/x", json.dumps({"result": {"records": rows}}).encode(), THURSDAY)
+    )
+    assert value.megawatts == 7
+    assert value.measured_at == datetime(2026, 11, 25, 5, tzinfo=UTC)
+    rows[0]["UnidadMedida"] = "MWh"
+    with pytest.raises(FormatError, match="unknown kind"):
+        simem.parse(
+            Answer("https://example.org/x", json.dumps({"result": {"records": rows}}).encode(), THURSDAY)
+        )

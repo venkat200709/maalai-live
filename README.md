@@ -43,5 +43,8 @@ Each source keeps its own licence and credit line, listed in `sources/grids.yaml
 - EDF SEI, Open Data, Licence Ouverte 2.0
 - ADME, Datos Abiertos
 - Electricity Authority of New Zealand, CC BY 4.0
+- Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca
+- Grupo ICE, DOCSE, curva de demanda del SEN, CC BY-SA 4.0. Readings of Costa Rica taken from this repository must be shared under the same licence
+- XM, SiMEM, demanda real nacional
 - Yearly demand by country: Ember, CC BY 4.0, through Our World in Data
 - Places of countries: Natural Earth, public domain
