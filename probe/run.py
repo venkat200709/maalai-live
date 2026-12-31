@@ -42,27 +42,12 @@ def get(name, url, keep=60000):
     print(base64.b64encode(gzip.compress(r.content[:keep])).decode())
 
 
-import collections
-import json
-import re
-
 print("### start")
-U = "https://www.simem.co/backend-files/api/PublicData"
-for a, b in [("2026-11-25", "2026-12-04"), ("2026-12-24", "2026-12-31")]:
-    r = client.get(U, params={"startDate": a, "endDate": b, "datasetId": "14fabb"})
-    recs = r.json()["result"]["records"]
-    print(a, r.status_code, len(r.content), len(recs), r.elapsed)
-    print(collections.Counter((x["FechaHora"][:10], x["Version"]) for x in recs))
-    print(collections.Counter((x["TipoMercado"], x["UnidadMedida"], x["CodigoVariable"], x["CodigoDuracion"]) for x in recs))
-    h = collections.defaultdict(float)
-    for x in recs:
-        h[x["FechaHora"], x["Version"]] += x["Valor"]
-    last = max(k[0][:10] for k in h)
-    print([(k[0][11:13], round(v / 1000)) for k, v in sorted(h.items()) if k[0][:10] == last])
-    keys = collections.Counter((x["CodigoSICAgente"], x["TipoMercado"], x["FechaHora"], x["Version"]) for x in recs)
-    print("doubles", sum(v > 1 for v in keys.values()), "missing values", sum(x["Valor"] is None for x in recs))
-get("hepco_l", "https://www.hepco.co.jp/using/index.html", 60000)
-get("hepco_s", "https://www.hepco.co.jp/", 200000)
-get("tohoku", "https://nw.tohoku-epco.co.jp/", 200000)
-get("cr_curve", "https://apps.grupoice.com/CenceWeb/paginas/CurvaDemanda.html", 100000)
-get("ice_stat", "https://www.grupoice.com/wps/portal/ICE/Transparencia/datos-abiertos/da-estadisticas", 400000)
+B = "https://apps.grupoice.com/CenceWeb/data/sen/json/OperacionTiempoReal?fecha="
+for i, f in enumerate(["202612312359", "20261231235959", "20261231"]):
+    get(f"crt{i}", B + f, 60000)
+get("cr_du", "https://apps.grupoice.com/CenceWeb/js/DateUtils.js", 20000)
+get("hepco_u", "https://www.hepco.co.jp/using/using.html", 60000)
+S = "https://api.statcan.gc.ca/hfed-dehf/sdmx/rest/data/CCEI,DF_HFED_"
+get("ccei_nl", S + "NL,1.0/N...DEMAND?startPeriod=2026-12-31T06:00:00&dimensionAtObservation=AllDimensions&format=csv")
+get("ccei_yk", S + "YK,1.0/N...TOTAL?startPeriod=2026-12-30T18:00:00&dimensionAtObservation=AllDimensions&format=csv")
