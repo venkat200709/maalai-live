@@ -42,13 +42,22 @@ def get(name, url, keep=60000):
     print(base64.b64encode(gzip.compress(r.content[:keep])).decode())
 
 
-S = "https://api.statcan.gc.ca/hfed-dehf/sdmx/rest/"
 print("### start")
-for p in ["BC", "SK", "MB", "NB", "NS", "PE", "NL", "YK", "NT", "NU"]:
-    get("sc_" + p, S + f"data/CCEI,DF_HFED_{p},1.0/N...?lastNObservations=3&dimensionAtObservation=AllDimensions&format=csv", 40000)
-get("cc_page", "https://energy-information.canada.ca/en/resources/high-frequency-electricity-data", 200000)
-get("cc_terms", "https://www.canada.ca/en/transparency/terms.html", 200000)
-get("ice_open", "https://www.grupoice.com/wps/portal/ICE/Transparencia/datos-abiertos", 300000)
-get("lk_page", "https://gendata.pucsl.gov.lk/generation-profile", 60000)
-get("ember", "https://files.ember-energy.org/public-downloads/generation/outputs/release_generation_monthly_global.csv", 500)
-allowed("https://occtonet3.occto.or.jp/")
+S = "https://api.statcan.gc.ca/hfed-dehf/sdmx/rest/data/CCEI,DF_HFED_"
+for p, k in [("NB", "DEMAND"), ("NS", "LOAD"), ("PE", "ON_ISL_LOAD"), ("NL", "DEMAND"), ("YK", "TOTAL")]:
+    get("c_" + p, S + f"{p},1.0/N...{k}?startPeriod=2026-12-29&dimensionAtObservation=AllDimensions&format=csv", 400000)
+get("ice_stat", "https://www.grupoice.com/wps/portal/ICE/Transparencia/datos-abiertos/da-estadisticas", 400000)
+get("cr", "https://apps.grupoice.com/CenceWeb/data/sen/json/DemandaMW?inicio=20261229&fin=20261231", 60000)
+get("cr_home", "https://apps.grupoice.com/CenceWeb/", 60000)
+get("lk", "https://gendata.pucsl.gov.lk/api/actual-system-dispatch", 20000)
+get("ph", "https://www.ngcp.ph/operations", 200000)
+get("kz", "https://korem.kz/en/news/planovye-i-fakticheskie-znacheniya-generacii-i-potrebleniya-subektov-bre", 200000)
+get("simem", "https://www.simem.co/", 200000)
+get("gt", "https://wl12.amm.org.gt/GraficaPW/graficaCombustible?dt=30/12/2026", 30000)
+get("pr", "https://operationdata.prepa.pr.gov/dataSource.js", 30000)
+get("fo", "https://www.sev.fo/api/realtimemap/now", 30000)
+get("pa", "https://sitr.cnd.com.pa/m/pub/data/sin.json", 400000)
+get("mx", "https://www.cenace.gob.mx/GraficaDemanda.aspx", 100000)
+get("hepco", "https://www.hepco.co.jp/network/index.html", 100000)
+get("tohoku", "https://nw.tohoku-epco.co.jp/", 200000)
+get("okiden", "https://www.okiden.co.jp/", 200000)
