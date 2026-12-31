@@ -124,7 +124,7 @@ sources:
     address: https://api.energidataservice.dk/dataset/ElectricityProdex5MinRealtime
     interval_minutes: 5
     unit: MW
-    licence: CC BY 4.0
+    licence: "Energinet, conditions for use of Danish public-sector data, 23 May 2017"
     licence_url: https://www.energidataservice.dk/Conditions_for_use_of_Danish_public_sector_data-License_for_use_of_data_in_ED.pdf
     credit: "Source: Energinet (www.energidataservice.dk)"
     republish: true
