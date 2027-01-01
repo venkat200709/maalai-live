@@ -28,7 +28,7 @@ python -m collector.run --data data --days 35
 
 Each source keeps its own licence and credit line, listed in `sources/grids.yaml` and, for past years, in `sources/history.yaml`. The code is under the Apache License 2.0.
 
-- Contains BSC information that is available from Elexon at no charge under the Elexon Public Data Licence
+- Contains BSC information that is available from Elexon at no charge and which is licensed under the Elexon Public Data Licence
 - Data from the California ISO
 - Source AEMO
 - Taiwan Power Company, Open Government Data License 1.0

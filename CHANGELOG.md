@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-01
+
+Added
+
+- `sources/missing.yaml`: for every country and territory without a public live feed here, why. `countries.json` carries the reason as `missing`, and lists under `grids` only what the run collected.
+
+Changed
+
+- Names of grids put the wider area in brackets: "Seattle (Washington)" instead of "Seattle, Washington".
+- The credit line of Elexon is the one its licence asks for, and the record says where that licence is tied to the interface.
+
 ## 2026-12-31
 
 Added

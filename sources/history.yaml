@@ -18,7 +18,7 @@ sources:
     years: [2023, 2024, 2025]
     address: https://data.elexon.co.uk/bmrs/api/v1/demand/outturn
     licence: Elexon BSC Public Data Licence
-    credit: Contains BSC information that is available from Elexon at no charge under the Elexon Public Data Licence
+    credit: Contains BSC information that is available from Elexon at no charge and which is licensed under the Elexon Public Data Licence
     note: ""
   energinet:
     name: Energinet

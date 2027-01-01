@@ -10,6 +10,8 @@ import yaml
 SOLAR = ("low", "moderate", "high")
 GRIDS_FILE = Path(__file__).resolve().parent.parent / "sources" / "grids.yaml"
 COUNTRIES_FILE = GRIDS_FILE.with_name("countries.csv")
+MISSING_FILE = GRIDS_FILE.with_name("missing.yaml")
+NOT_FOUND = "none"
 
 
 @dataclass(frozen=True)
@@ -89,10 +91,21 @@ class Country:
     year: int | None
     whole: bool
     grids: tuple[str, ...]
+    missing: str
+
+
+def load_missing(path: Path = MISSING_FILE) -> tuple[dict[str, str], str]:
+    reasons = yaml.safe_load(path.read_text(encoding="utf-8"))
+    places = [(code, reason["text"]) for reason in reasons.values() for code in reason["places"]]
+    found = dict(places)
+    if len(found) < len(places):
+        raise ValueError("A place has two reasons for having no live feed")
+    return found, reasons[NOT_FOUND]["text"]
 
 
 def load_countries(grids: Collection[str], path: Path = COUNTRIES_FILE) -> list[Country]:
     countries = []
+    reasons, not_found = load_missing()
     with path.open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
             country = Country(
@@ -104,9 +117,12 @@ def load_countries(grids: Collection[str], path: Path = COUNTRIES_FILE) -> list[
                 year=int(row["year"]) if row["year"] else None,
                 whole=row["whole"] == "yes",
                 grids=tuple(row["grids"].split()),
+                missing=reasons.pop(row["code"], not_found),
             )
             missing = set(country.grids) - set(grids)
             if missing:
                 raise ValueError(f"{country.name} names unknown grids: {sorted(missing)}")
             countries.append(country)
+    if reasons:
+        raise ValueError(f"Unknown places in {MISSING_FILE.name}: {sorted(reasons)}")
     return countries
