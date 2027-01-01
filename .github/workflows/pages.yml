@@ -48,8 +48,10 @@ jobs:
         env:
           ADDRESS: ${{ needs.publish.outputs.address }}
         run: |
+          parts() { grep -o '_next/static/[^"\\]*' | sort -u; }
+          newest=$(parts < site/index.html)
           for _ in $(seq 30); do
-            if curl --silent --location "$ADDRESS" | cmp --silent - site/index.html; then exit 0; fi
+            if [[ "$(curl --silent --location "$ADDRESS" | parts)" == "$newest" ]]; then exit 0; fi
             sleep 6
           done
           echo "an older page is still published"

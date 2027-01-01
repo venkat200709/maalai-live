@@ -1,0 +1,26 @@
+name: listen
+on:
+  pull_request:
+    paths: ["site/**", "tools/listen.mjs", ".github/workflows/listen.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: listen-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  nvda:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+      - run: tools/site.sh
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.63.0 @playwright/test@1.63.0 @guidepup/guidepup@0.40.0 @guidepup/playwright@0.21.0 @guidepup/setup@0.29.3
+      - run: npx @guidepup/setup setup --ci
+      - run: npx @guidepup/setup install nvda
+      - name: Use the pages with a screen reader
+        timeout-minutes: 12
+        run: node tools/listen.mjs site heard.txt
