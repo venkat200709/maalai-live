@@ -35,6 +35,7 @@ jobs:
           echo "BASE=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
       - name: Look up first arrivals
         if: inputs.arrivals
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m tools.arrivals data
