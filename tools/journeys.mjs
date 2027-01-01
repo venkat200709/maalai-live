@@ -53,6 +53,8 @@ const site = given?.startsWith("http") ? {
 const { origin } = new URL(site.address);
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
 const problems = [];
+const NOW = /^(It is|The evening peak is now)/;
+const THEN = /^(It was|The evening peak was)/;
 async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...rest } = {}) {
 	const context = await browser.newContext({
 		viewport: {
@@ -87,7 +89,7 @@ const journeys = {
 		await page.locator("canvas").first().waitFor();
 		assert.equal(await flowers(page).count(), 0);
 		await flowers(page).first().waitFor({ timeout: 15e3 });
-		assert.match(await title(page), /^It is (evening now in|not evening in)/);
+		assert.match(await title(page), NOW);
 		await page.reload();
 		await flowers(page).first().waitFor();
 	},
@@ -116,13 +118,13 @@ const journeys = {
 		await page.getByRole("button", { name: "Watch the last 24 hours" }).click();
 		await page.getByText("Replay of").waitFor();
 		await page.waitForTimeout(4e3);
-		assert.match(await title(page), /^It was/);
+		assert.match(await title(page), THEN);
 		const during = await painted(page);
 		assert.ok(Math.abs(during - before) < .06 * before, `land ${before} still, ${during} playing`);
 		await page.getByRole("button", { name: "Watch the last 24 hours" }).waitFor({ timeout: 4e4 });
 		const lasted = Date.now() - began;
 		assert.ok(lasted > 19e3 && lasted < 26e3, `the day took ${lasted} ms`);
-		assert.match(await title(page), /^It is/);
+		assert.match(await title(page), NOW);
 	},
 	async "a moment of the past has its own link"() {
 		const page = await open();
@@ -137,7 +139,7 @@ const journeys = {
 		assert.equal(await page.getByText("Replay of").innerText(), moment);
 		assert.equal(await title(page), told);
 		await page.getByRole("button", { name: "Back to now" }).click();
-		assert.match(await title(page), /^It is/);
+		assert.match(await title(page), NOW);
 	},
 	async "earlier days can be played too"() {
 		const page = await open();
@@ -147,7 +149,7 @@ const journeys = {
 		await page.getByRole("button", { name: "A day earlier" }).click();
 		await page.getByRole("button", { name: "Go on" }).click();
 		await page.getByRole("button", { name: "Pause" }).click();
-		assert.match(await title(page), /^It was/);
+		assert.match(await title(page), THEN);
 	},
 	async "the keyboard walks from grid to grid and opens one"() {
 		const page = await open();
