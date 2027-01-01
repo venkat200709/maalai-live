@@ -213,6 +213,12 @@ def test_five_minute_values_become_half_hour_means() -> None:
     assert export.series(rows, start, start + timedelta(minutes=70)) == [15, None, 7]
 
 
+def test_values_that_may_not_be_changed_are_shown_as_published() -> None:
+    start = datetime(2026, 12, 30, 0, 0, tzinfo=UTC)
+    rows = [{"measured_at": start + timedelta(minutes=m), "megawatts": v} for m, v in [(25, 20.4), (0, 10)]]
+    assert export.series(rows, start, start + timedelta(minutes=40), as_published=True) == [20.4, None]
+
+
 def test_holidays_count_as_rest() -> None:
     days = export.rest_dates(GRIDS["gb"], date(2026, 12, 21), date(2026, 12, 28))
     assert days == ["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28"]

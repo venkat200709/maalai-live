@@ -4,6 +4,9 @@
 
 Added
 
+- `status.json` counts the silences of more than an hour and their hours.
+- A source can carry `as_published`: each half hour then holds its last published value instead of a mean. Set for Alberta, Ontario and the Canadian centre, whose terms speak of copies. `remark` tells visitors what else we do to its numbers, or what its licence page leaves open.
+- `now.json` holds `kept`: how often a live peak came too early in the last weeks, and what share still held half an hour to three hours later.
 - `sources/yearly.csv` and `tools/yearly.py`: what each grid metered in its newest whole year, from the release `grid-history`. The share of a country now rests on it. Before, a country whose grids cover its whole area counted as 100%.
 - `status.json` tells since when each source is visited, and when the collector was silent for longest.
 - `sources/missing.yaml` keeps places apart whose operators stand in a public list and were not read yet.

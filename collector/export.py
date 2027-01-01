@@ -18,6 +18,7 @@ HISTORY = timedelta(days=36)
 USUAL = timedelta(days=30)
 COLLECTED_EVERY = 15
 LATE = 3
+SILENT = timedelta(hours=1)
 HOURS_A_YEAR = 8766
 
 
@@ -34,15 +35,20 @@ def rest_dates(grid: Grid, first: date, last: date) -> list[str]:
 
 
 def series(
-    rows: Iterable[Row], start: datetime, now: datetime, averaged_minutes: int = 0
-) -> list[int | None]:
+    rows: Iterable[Row],
+    start: datetime,
+    now: datetime,
+    averaged_minutes: int = 0,
+    as_published: bool = False,
+) -> list[float | None]:
     bins: dict[datetime, list[float]] = defaultdict(list)
     covered = max(1, timedelta(minutes=averaged_minutes) // STEP)
-    for row in rows:
+    for row in sorted(rows, key=lambda row: row["measured_at"]):
         for step in range(covered):
             bins[binned(row["measured_at"]) + STEP * step].append(row["megawatts"])
     slots = int((binned(now) - start) / STEP) + 1
-    return [round(fmean(bins[at])) if (at := start + STEP * slot) in bins else None for slot in range(slots)]
+    half_hours = (bins.get(start + STEP * slot) for slot in range(slots))
+    return [(held[-1] if as_published else round(fmean(held))) if held else None for held in half_hours]
 
 
 def iso(moment: datetime | None) -> str | None:
@@ -75,7 +81,8 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
         rows = by_grid[grid.id]
         latest = max(rows, key=lambda row: row["measured_at"]) if rows else None
         zone = ZoneInfo(grid.time_zone)
-        averaged = averaged_over(grid, sources[grid.source])
+        source = sources[grid.source]
+        averaged = averaged_over(grid, source)
         records.append(
             asdict(grid)
             | {
@@ -83,7 +90,7 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
                 "latest": latest
                 and {"measured_at": iso(latest["measured_at"]), "megawatts": latest["megawatts"]},
                 "rest": rest_dates(grid, start.astimezone(zone).date(), now.astimezone(zone).date()),
-                "series": series(rows, start, now, averaged),
+                "series": series(rows, start, now, averaged, source.as_published),
             }
         )
     used = {grid.source for grid in grids.values()}
@@ -103,7 +110,9 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
 def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any]:
     runs = store.runs.since(now - timedelta(days=30))
     starts = sorted({run["started_at"] for run in runs})
-    silence = max(zip(starts, starts[1:], strict=False), key=lambda pair: pair[1] - pair[0], default=None)
+    gaps = list(zip(starts, starts[1:], strict=False))
+    silence = max(gaps, key=lambda pair: pair[1] - pair[0], default=None)
+    silences = [until - since for since, until in gaps if until - since > SILENT]
     report = {}
     for source in sources:
         mine = [run for run in runs if run["source"] == source]
@@ -123,6 +132,8 @@ def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any
         "generated_at": iso(now),
         "first_visit": iso(starts[0]) if starts else None,
         "longest_silence": silence and {"from": iso(silence[0]), "until": iso(silence[1])},
+        "silences": len(silences),
+        "silent_hours": round(sum(silences, timedelta()) / timedelta(hours=1), 1),
         "sources": report,
     }
 
