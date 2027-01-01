@@ -25,6 +25,8 @@ jobs:
       address: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: main
       - name: Put the newest readings beside the pages
         run: tools/site.sh
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
@@ -39,7 +41,19 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          ref: main
       - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.63.0
+      - name: Wait until the published page is the newest one
+        env:
+          ADDRESS: ${{ needs.publish.outputs.address }}
+        run: |
+          for _ in $(seq 30); do
+            if curl --silent --location "$ADDRESS" | cmp --silent - site/index.html; then exit 0; fi
+            sleep 6
+          done
+          echo "an older page is still published"
+          exit 1
       - name: Use the published site as a visitor does
         env:
           BROWSER_CHANNEL: chrome
