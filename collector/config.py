@@ -11,6 +11,7 @@ SOLAR = ("low", "moderate", "high")
 GRIDS_FILE = Path(__file__).resolve().parent.parent / "sources" / "grids.yaml"
 COUNTRIES_FILE = GRIDS_FILE.with_name("countries.csv")
 MISSING_FILE = GRIDS_FILE.with_name("missing.yaml")
+YEARLY_FILE = GRIDS_FILE.with_name("yearly.csv")
 NOT_FOUND = "none"
 
 
@@ -89,9 +90,13 @@ class Country:
     lon: float
     yearly_twh: float | None
     year: int | None
-    whole: bool
     grids: tuple[str, ...]
     missing: str
+
+
+def load_yearly(path: Path = YEARLY_FILE) -> dict[str, float]:
+    with path.open(encoding="utf-8", newline="") as file:
+        return {row["grid"]: float(row["twh"]) for row in csv.DictReader(file)}
 
 
 def load_missing(path: Path = MISSING_FILE) -> tuple[dict[str, str], str]:
@@ -115,7 +120,6 @@ def load_countries(grids: Collection[str], path: Path = COUNTRIES_FILE) -> list[
                 lon=float(row["lon"]),
                 yearly_twh=float(row["yearly_twh"]) if row["yearly_twh"] else None,
                 year=int(row["year"]) if row["year"] else None,
-                whole=row["whole"] == "yes",
                 grids=tuple(row["grids"].split()),
                 missing=reasons.pop(row["code"], not_found),
             )

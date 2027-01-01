@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-// packages/malar/malar.js
+// ../packages/malar/malar.js
 const R = Math.PI / 180;
 const wrap = (x, m) => (x % m + m) % m;
 function sun(time) {
@@ -23,7 +23,7 @@ function fromSunset(lat, lon, time) {
 	const angle = wrap(lon - s.lon + 180, 360) - 180;
 	return wrap((angle - Math.acos(c) / R) / 15 + 12, 24) - 12;
 }
-// packages/live/src/definitions.ts
+// ../packages/live/src/definitions.ts
 const MINUTE$1 = 6e4;
 const HOUR = 60 * MINUTE$1;
 const DAY$1 = 24 * HOUR;
@@ -161,7 +161,7 @@ function usualEvening(world, grid, tonight) {
 	held.usual.set(tonight, found);
 	return found;
 }
-// packages/live/src/files.ts
+// ../packages/live/src/files.ts
 const MINUTE = 6e4;
 const DAY = 1440 * MINUTE;
 function usualSince(world, grid, first) {
@@ -201,7 +201,7 @@ new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
 	month: "short"
 });
-// packages/live/bin/publish.ts
+// ../packages/live/bin/publish.ts
 const [from, to] = process.argv.slice(2);
 if (!from || !to) throw new Error("Usage: publish <folder of the data branch> <folder to fill>");
 const world = JSON.parse(readFileSync(join(from, "world.json"), "utf8"));

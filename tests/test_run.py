@@ -226,3 +226,10 @@ def test_exports_are_plain_json(tmp_path: Path) -> None:
     assert world["grids"][0]["latest"] == {"measured_at": "2026-12-30T16:00:00Z", "megawatts": 34656.0}
     assert world["grids"][0]["series"][-2] == 34656
     assert list(world["sources"]) == ["elexon"]
+
+
+def test_the_american_credit_line_carries_its_month(tmp_path: Path) -> None:
+    chosen = {"us-pjm": GRIDS["us-pjm"], "gb": GRIDS["gb"]}
+    sources = export.world(Store(tmp_path), SOURCES, chosen, NOW)["sources"]
+    assert sources["eia"]["credit"] == "Source: U.S. Energy Information Administration (Dec 2026)"
+    assert sources["elexon"]["credit"] == SOURCES["elexon"].credit
