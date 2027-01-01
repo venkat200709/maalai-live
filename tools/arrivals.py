@@ -20,6 +20,14 @@ def ask(path: str, *options: str) -> bytes:
     ).stdout
 
 
+def log(job: int) -> str:
+    try:
+        return ask(f"actions/jobs/{job}/logs").decode()
+    except subprocess.CalledProcessError as error:
+        print(f"no log of job {job}: {error.stderr.decode().strip()}")
+        return ""
+
+
 def snapshots() -> set[str]:
     found: set[str] = set()
     for page in range(1, 11):
@@ -29,7 +37,7 @@ def snapshots() -> set[str]:
                 continue
             for job in json.loads(ask(f"actions/runs/{run['id']}/jobs"))["jobs"]:
                 if job["name"] == "collect":
-                    found.update(SNAPSHOT.findall(ask(f"actions/jobs/{job['id']}/logs").decode()))
+                    found.update(SNAPSHOT.findall(log(job["id"])))
     return found
 
 
