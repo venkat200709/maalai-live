@@ -83,14 +83,14 @@ const sampled = async (page) => {
 	await page.getByRole("button", { name: "Look at a sample home" }).click();
 	await page.getByText("Close this file").waitFor();
 };
-const meter = (days, kwh) => {
+const meter = (days, kwh, used = "Verbrauch (kWh)") => {
 	const rows = Array.from({ length: days * 24 }, (_, step) => {
 		const at = new Date(Date.UTC(2026, 0, 5, step));
 		const [date, time] = at.toISOString().split(/[T.]/);
 		const [year, month, day] = date.split("-");
 		return `${day}/${month}/${year} ${time.slice(0, 5)};${kwh(at.getUTCHours()).replace(".", ",")}`;
 	});
-	return Buffer.from(["Datum Uhrzeit;Verbrauch (kWh)", ...rows].join("\r\n"));
+	return Buffer.from([`Datum Uhrzeit;${used}`, ...rows].join("\r\n"));
 };
 const pictured = async (page, button) => {
 	const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
@@ -337,6 +337,22 @@ const journeys = {
 		assert.equal(await page.getByLabel("Its numbers are").inputValue(), "Wh");
 		await page.getByText(/^The rules behind these numbers/).click();
 		await page.getByText(/We do not know your holidays/).waitFor();
+	},
+	async "a home that gives power back is told so, and a file of something else is refused"() {
+		const page = await open("/your-home");
+		await page.waitForLoadState("networkidle");
+		const file = (used, kwh) => page.getByLabel("Smart-meter file").setInputFiles({
+			name: "meter.csv",
+			mimeType: "text/csv",
+			buffer: meter(28, kwh, used)
+		});
+		await file("Net (kWh)", (hour) => hour === 12 ? "-0.800" : "0.250");
+		await page.getByText(/At times your home gives power back/).waitFor();
+		await file("Current (A)", () => "2.100");
+		await page.getByRole("heading", {
+			level: 1,
+			name: /called “Current \(A\)”/
+		}).waitFor();
 	},
 	async "a file of your own is read with the connection switched off, and nothing is sent"() {
 		const page = await open("/your-home");
