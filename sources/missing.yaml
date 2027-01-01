@@ -16,6 +16,9 @@ unread:
 account:
   text: Its operator gives live demand only to people with an account, and we do not have one.
   places: [TUR]
+listed:
+  text: A public list of electricity data names a page of its operator with live numbers. We have not read it yet, nor checked if we may show it.
+  places: [ECU, BGD, BOL, LKA, KWT, ARM, ABW, BHR, DOM, SLV, PYF, HND, IRQ, NAM, NIC, OMN, QAT, SAU, ARE]
 none:
-  text: We found no live feed of its demand.
+  text: We found no live feed of its demand. We searched public lists and the pages of operators, but not everywhere.
   places: []

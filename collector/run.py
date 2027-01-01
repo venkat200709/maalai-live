@@ -9,7 +9,7 @@ from collector import export
 from collector.adapters import ADAPTERS
 from collector.adapters.base import FormatError
 from collector.checks import NEAR, check
-from collector.config import Grid, Source, load, load_countries
+from collector.config import Grid, Source, load, load_countries, load_yearly
 from collector.store import Row, Store
 from collector.web import Answer, FetchError, Web
 
@@ -181,7 +181,7 @@ def main() -> int:
         print(f"{key}: {outcome}, {run['new_readings']} new, latest {run['latest']}, {run['seconds']} s")
     store.runs.merge(runs, now)
     export.write(options.data / "world.json", export.world(store, sources, chosen, now))
-    covered = export.coverage(store, sources, chosen, load_countries(grids), now)
+    covered = export.coverage(store, sources, chosen, load_countries(grids), load_yearly(), now)
     export.write(options.data / "countries.json", covered)
     print(
         f"{covered['live_share']:.1%} of world demand is live, {covered['collected_share']:.1%} is collected"

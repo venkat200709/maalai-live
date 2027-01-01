@@ -1,6 +1,6 @@
 import json
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -91,13 +91,19 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
         "generated_at": iso(now),
         "start": iso(start),
         "step_minutes": 30,
-        "sources": {key: asdict(source) for key, source in sources.items() if key in used},
+        "sources": {
+            key: asdict(source) | {"credit": source.credit.replace("{month}", f"{now:%b %Y}")}
+            for key, source in sources.items()
+            if key in used
+        },
         "grids": records,
     }
 
 
 def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any]:
     runs = store.runs.since(now - timedelta(days=30))
+    starts = sorted({run["started_at"] for run in runs})
+    silence = max(zip(starts, starts[1:], strict=False), key=lambda pair: pair[1] - pair[0], default=None)
     report = {}
     for source in sources:
         mine = [run for run in runs if run["source"] == source]
@@ -107,22 +113,24 @@ def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any
         report[source] = {
             "runs_30_days": len(mine),
             "succeeded_30_days": len(good),
+            "first_visit": iso(min((run["started_at"] for run in mine), default=None)),
             "last_success": iso(max((run["started_at"] for run in good), default=None)),
             "latest_reading": iso(max(latest, default=None)),
             "last_error": failed["error"] if failed else None,
             "last_error_at": iso(failed["started_at"]) if failed else None,
         }
-    return {"generated_at": iso(now), "sources": report}
+    return {
+        "generated_at": iso(now),
+        "first_visit": iso(starts[0]) if starts else None,
+        "longest_silence": silence and {"from": iso(silence[0]), "until": iso(silence[1])},
+        "sources": report,
+    }
 
 
-def share(country: Country, means: dict[str, float], grids: set[str]) -> float:
-    seen = grids & set(country.grids)
-    if not seen or not country.yearly_twh:
+def share(country: Country, yearly: Mapping[str, float], grids: set[str]) -> float:
+    if not country.yearly_twh:
         return 0.0
-    if country.whole and seen == set(country.grids):
-        return 1.0
-    yearly_twh = sum(means[grid] for grid in seen) * HOURS_A_YEAR / 1e6
-    return min(1.0, yearly_twh / country.yearly_twh)
+    return min(1.0, sum(yearly[grid] for grid in grids & set(country.grids)) / country.yearly_twh)
 
 
 def coverage(
@@ -130,6 +138,7 @@ def coverage(
     sources: dict[str, Source],
     grids: dict[str, Grid],
     countries: list[Country],
+    metered: Mapping[str, float],
     now: datetime,
 ) -> dict[str, Any]:
     latest: dict[str, datetime] = {}
@@ -139,12 +148,14 @@ def coverage(
             values[row["grid"]].append(row["megawatts"])
             measured_at: datetime = row["measured_at"]
             latest[row["grid"]] = max(measured_at, latest.get(row["grid"], measured_at))
-    means = {grid: fmean(megawatts) for grid, megawatts in values.items()}
-    live = {key for key in means if is_live(grids[key], sources[grids[key].source], latest[key], now)}
+    yearly = {
+        grid: metered.get(grid, fmean(megawatts) * HOURS_A_YEAR / 1e6) for grid, megawatts in values.items()
+    }
+    live = {key for key in yearly if is_live(grids[key], sources[grids[key].source], latest[key], now)}
     whole_world = sum(country.yearly_twh or 0 for country in countries)
     records, live_twh, collected_twh = [], 0.0, 0.0
     for country in countries:
-        collected_share, live_share = share(country, means, set(means)), share(country, means, live)
+        collected_share, live_share = share(country, yearly, set(yearly)), share(country, yearly, live)
         collected_twh += collected_share * (country.yearly_twh or 0)
         live_twh += live_share * (country.yearly_twh or 0)
         newest = max((latest[grid] for grid in country.grids if grid in latest), default=None)

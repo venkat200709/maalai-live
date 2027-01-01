@@ -4,7 +4,7 @@ import { extname, join } from "node:path";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
-// web/scripts/serve.mjs
+// scripts/serve.mjs
 const TYPES = {
 	".html": "text/html; charset=utf-8",
 	".js": "text/javascript",
@@ -36,7 +36,7 @@ async function serve(folder, base = "") {
 		close: () => server.close()
 	};
 }
-// web/scripts/journeys.mjs
+// scripts/journeys.mjs
 const require = createRequire(import.meta.url);
 const { chromium } = (() => {
 	try {
@@ -53,7 +53,7 @@ const site = given?.startsWith("http") ? {
 const { origin } = new URL(site.address);
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
 const problems = [];
-const NOW = /^(It is|The evening peak is now)/;
+const NOW = /^(It is|The newest readings|No grid)/;
 const THEN = /^(It was|The evening peak was)/;
 async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...rest } = {}) {
 	const context = await browser.newContext({
@@ -108,6 +108,13 @@ const journeys = {
 		assert.equal(await rows.count(), all);
 		const late = (await rows.allInnerTexts()).filter((row) => /out of date|no reading/i.test(row)).length;
 		assert.equal(all - late, live);
+	},
+	async "a page that no reading has reached for a day says so, and does not speak of the evening"() {
+		const page = await (await browser.newContext()).newPage();
+		await page.clock.install({ time: Date.now() + 864e5 });
+		await page.goto(`${site.address}/?region=Europe`);
+		await page.getByRole("heading", { name: "No grid has a fresh reading now." }).waitFor();
+		await page.getByText(/^0 of \d+ grids are live/).waitFor();
 	},
 	async "the last 24 hours play, pause and end at now"() {
 		const page = await open();
@@ -239,6 +246,9 @@ const journeys = {
 			const wide = await page.evaluate(() => document.documentElement.scrollWidth);
 			assert.ok(wide <= 390, `${path} is ${wide} wide`);
 			if (path !== "/") continue;
+			const slider = await page.getByRole("slider").boundingBox();
+			assert.ok(slider.height >= 44, `the slider is ${slider.height} high`);
+			await flowers(page).first().scrollIntoViewIfNeeded();
 			const spot = await flowers(page).first().locator("circle").first().boundingBox();
 			await page.touchscreen.tap(spot.x + spot.width / 2, spot.y + spot.height / 2);
 			await page.getByText("Licence:").waitFor();

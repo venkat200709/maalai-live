@@ -4,11 +4,16 @@
 
 Added
 
+- `sources/yearly.csv` and `tools/yearly.py`: what each grid metered in its newest whole year, from the release `grid-history`. The share of a country now rests on it. Before, a country whose grids cover its whole area counted as 100%.
+- `status.json` tells since when each source is visited, and when the collector was silent for longest.
+- `sources/missing.yaml` keeps places apart whose operators stand in a public list and were not read yet.
 - The public site: the World screen with its garland and the replay of the last 24 hours, "Clock or sun?", the Spark lab and Sources. The workflow `pages` publishes it after every collection, with the readings as files of the same address, and 13 browser journeys try the published pages.
 - `sources/missing.yaml`: for every country and territory without a public live feed here, why. `countries.json` carries the reason as `missing`, and lists under `grids` only what the run collected.
 
 Changed
 
+- Grids named after a city stand in that city on the map.
+- The credit line of the U.S. Energy Information Administration carries the month, as the agency asks, and the licence link of Hydro-Québec opens the licence itself.
 - Names of grids put the wider area in brackets: "Seattle (Washington)" instead of "Seattle, Washington".
 - The credit line of Elexon is the one its licence asks for, and the record says where that licence is tied to the interface.
 

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from collector.config import Country, load, load_countries
-from collector.export import coverage, is_live
+from collector.config import Country, load, load_countries, load_yearly
+from collector.export import coverage, is_live, iso, status
 from collector.store import Row, Store
 
 SOURCES, GRIDS = load()
@@ -19,6 +19,18 @@ def reading(grid: str, measured_at: datetime, megawatts: float) -> Row:
         "received_at": measured_at,
         "megawatts": megawatts,
         "flag": "ok",
+    }
+
+
+def visit(source: str, started_at: datetime) -> Row:
+    return {
+        "source": source,
+        "started_at": started_at,
+        "seconds": 1.0,
+        "ok": True,
+        "error": None,
+        "new_readings": 1,
+        "latest": started_at,
     }
 
 
@@ -44,37 +56,61 @@ def test_a_grid_is_live_for_three_intervals_after_its_average_ends() -> None:
     assert not is_live(pjm, SOURCES["eia"], None, NOW)
 
 
-def test_coverage_counts_whole_countries_fully_and_others_by_their_mean(tmp_path: Path) -> None:
+def test_coverage_counts_what_a_grid_metered_in_a_whole_year_or_else_its_mean(tmp_path: Path) -> None:
     store = Store(tmp_path)
     recent, old = NOW - timedelta(minutes=30), NOW - timedelta(days=2)
     store.readings.merge(
         [
             reading("it", recent, 30000),
-            reading("nz-ni", old, 2000),
-            reading("nz-si", old, 1500),
-            reading("in", recent, 100000),
+            reading("dk-west", recent, 2500),
+            reading("dk-east", old, 1500),
+            reading("uy", old, 1400),
+            reading("co", recent, 90000),
         ],
         NOW,
     )
-    report = coverage(store, SOURCES, GRIDS, COUNTRIES, NOW)
+    metered = {"it": 280.0, "dk-west": 24.0, "dk-east": 15.0}
+    report = coverage(store, SOURCES, GRIDS, COUNTRIES, metered, NOW)
     found = {record["code"]: record for record in report["countries"]}
-    assert (found["ITA"]["live_share"], found["ITA"]["collected_share"]) == (1, 1)
-    assert (found["NZL"]["live_share"], found["NZL"]["collected_share"]) == (0, 1)
-    india = 100000 * 8766 / 1e6 / (country("IND").yearly_twh or 0)
-    assert found["IND"]["live_share"] == round(india, 3)
-    assert found["JPN"] | {"live_share": 0.0, "collected_share": 0.0, "newest_reading": None} == found["JPN"]
-    twh = {code: country(code).yearly_twh or 0 for code in ("ITA", "NZL", "IND")}
-    live = (twh["ITA"] + india * twh["IND"]) / report["world_twh"]
-    assert report["live_share"] == pytest.approx(live, abs=1e-4)
-    assert report["collected_share"] == pytest.approx(live + twh["NZL"] / report["world_twh"], abs=1e-4)
+    twh = {code: country(code).yearly_twh or 0 for code in ("ITA", "DNK", "URY", "COL")}
+    italy, uruguay = 280 / twh["ITA"], 1400 * 8766 / 1e6 / twh["URY"]
+    assert found["ITA"]["live_share"] == found["ITA"]["collected_share"] == round(italy, 3) < 1
+    assert found["DNK"]["live_share"] == round(24 / twh["DNK"], 3)
+    assert found["DNK"]["collected_share"] == round(39 / twh["DNK"], 3)
+    assert (found["URY"]["live_share"], found["URY"]["collected_share"]) == (0, round(uruguay, 3))
+    assert found["COL"]["collected_share"] == 1
+    assert found["JPN"]["collected_share"] == 0
+    collected = 280 + 39 + uruguay * twh["URY"] + twh["COL"]
+    assert report["collected_share"] == pytest.approx(collected / report["world_twh"], abs=1e-4)
+
+
+def test_yearly_sums_belong_to_known_grids_and_fit_their_country() -> None:
+    yearly = load_yearly()
+    assert set(yearly) <= set(GRIDS)
+    assert len(yearly) > 90
+    for one in COUNTRIES:
+        metered = sum(yearly.get(grid, 0) for grid in one.grids)
+        assert metered <= 1.1 * (one.yearly_twh or 0), one.name
+
+
+def test_the_status_tells_since_when_and_how_long_nobody_looked(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    assert status(store, ["eia"], NOW)["longest_silence"] is None
+    visits = [NOW - timedelta(minutes=minutes) for minutes in (400, 385, 50, 35)]
+    store.runs.merge([visit("eia", at) for at in visits] + [visit("smard", visits[2])], NOW)
+    report = status(store, ["eia", "smard"], NOW)
+    assert report["first_visit"] == report["sources"]["eia"]["first_visit"] == iso(visits[0])
+    assert report["sources"]["smard"]["first_visit"] == iso(visits[2])
+    assert report["longest_silence"] == {"from": iso(visits[1]), "until": iso(visits[2])}
 
 
 def test_every_place_without_a_public_feed_says_why(tmp_path: Path) -> None:
     public = {key: grid for key, grid in GRIDS.items() if SOURCES[grid.source].republish}
-    report = coverage(Store(tmp_path), SOURCES, public, COUNTRIES, NOW)
+    report = coverage(Store(tmp_path), SOURCES, public, COUNTRIES, load_yearly(), NOW)
     found = {record["code"]: record for record in report["countries"]}
     assert all(bool(record["missing"]) != bool(record["grids"]) for record in report["countries"])
     private = {code for code, record in found.items() if "only privately" in (record["missing"] or "")}
     assert private == {"IND", "PAN", "GTM", "PRI", "FRO"}
     assert found["IND"]["grids"] == []
-    assert found["CHN"]["missing"] == "We found no live feed of its demand."
+    assert found["CHN"]["missing"].startswith("We found no live feed of its demand.")
+    assert "not read it yet" in found["ECU"]["missing"]

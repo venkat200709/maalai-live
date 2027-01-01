@@ -3,7 +3,7 @@ import csv
 import json
 from pathlib import Path
 
-COLUMNS = ["code", "name", "lat", "lon", "yearly_twh", "year", "whole", "grids"]
+COLUMNS = ["code", "name", "lat", "lon", "yearly_twh", "year", "grids"]
 RENAMED = {"CHN": "China"}
 CODES = {"KOS": "XKX"}
 UNINHABITED = {"ATA", "ATF", "HMD", "IOT", "SGS"}
@@ -40,7 +40,7 @@ def places(path: Path) -> dict[str, tuple[str, float, float]]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Rebuild sources/countries.csv, keeping whole and grids")
+    parser = argparse.ArgumentParser(description="Rebuild sources/countries.csv, keeping the grids")
     parser.add_argument("--energy", type=Path, required=True, help="owid-energy-data.csv")
     parser.add_argument("--places", type=Path, required=True, help="ne_50m_admin_0_countries.geojson")
     parser.add_argument("--out", type=Path, default=Path("sources/countries.csv"))
@@ -56,7 +56,7 @@ def main() -> None:
         for code, (name, lat, lon) in sorted(places(options.places).items(), key=lambda item: item[1][0]):
             twh, year = demand.get(code, ("", ""))
             old = held.get(code, {})
-            writer.writerow([code, name, lat, lon, twh, year, old.get("whole", ""), old.get("grids", "")])
+            writer.writerow([code, name, lat, lon, twh, year, old.get("grids", "")])
 
 
 if __name__ == "__main__":
