@@ -4,6 +4,7 @@
 
 Added
 
+- The public site: the World screen with its garland and the replay of the last 24 hours, "Clock or sun?", the Spark lab and Sources. The workflow `pages` publishes it after every collection, with the readings as files of the same address, and 13 browser journeys try the published pages.
 - `sources/missing.yaml`: for every country and territory without a public live feed here, why. `countries.json` carries the reason as `missing`, and lists under `grids` only what the run collected.
 
 Changed

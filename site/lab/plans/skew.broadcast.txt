@@ -1,0 +1,18 @@
+*(4) Sort [band#10 ASC NULLS FIRST], true, 0
++- Exchange rangepartitioning(band#10 ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=211]
+   +- *(3) HashAggregate(keys=[band#10], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[band#10, readings#13L, kwh#14])
+      +- Exchange hashpartitioning(band#10, 32), ENSURE_REQUIREMENTS, [plan_id=207]
+         +- *(2) HashAggregate(keys=[band#10], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[band#10, count#605L, sum#606, isEmpty#607])
+            +- *(2) Project [kwh#3, band#10]
+               +- *(2) BroadcastHashJoin [starts_at#5], [starts_at#9], LeftOuter, BuildRight, false, false
+                  :- *(2) Project [CASE WHEN (tariff#1 = Std) THEN 1970-01-01 00:00:00 ELSE read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND END AS starts_at#5, kwh#3]
+                  :  +- *(2) Filter ((isnotnull(read_at#2) AND (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND >= 2013-01-01 00:00:00)) AND (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND < 2014-01-01 00:00:00))
+                  :     +- *(2) ColumnarToRow
+                  :        +- FileScan parquet [tariff#1,read_at#2,kwh#3] Batched: true, DataFilters: [isnotnull(read_at#2), (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND >= 2013-01-01 00:00:00),..., Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/nothing], PartitionFilters: [], PushedFilters: [IsNotNull(read_at)], ReadSchema: struct<tariff:string,read_at:timestamp,kwh:double>
+                  +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, timestamp, false]),false), [plan_id=201]
+                     +- *(1) Union
+                        :- *(1) Filter isnotnull(starts_at#9)
+                        :  +- *(1) ColumnarToRow
+                        :     +- FileScan parquet [starts_at#9,band#10] Batched: true, DataFilters: [isnotnull(starts_at#9)], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lake/silver/london_prices], PartitionFilters: [], PushedFilters: [IsNotNull(starts_at)], ReadSchema: struct<starts_at:timestamp,band:string>
+                        +- *(1) Project [1970-01-01 00:00:00 AS starts_at#7, one price AS band#8]
+                           +- *(1) Range (0, 1, step=1, splits=4)

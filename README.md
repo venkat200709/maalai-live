@@ -1,11 +1,15 @@
 # maalai-live
 
-Collects electricity demand from public grid data around the world, about every 15 minutes, and keeps its history. It is the public half of Maalai, a student project on what drives the evening electricity peak.
+**See it: [venkat200709.github.io/maalai-live](https://venkat200709.github.io/maalai-live/).** Every flower is one electricity grid. It opens as demand nears that grid's own evening peak, and "Watch the last 24 hours" shows the evening walking around the world.
+
+This repository collects electricity demand from public grid data around the world, about every 15 minutes, and keeps its history. It is the public half of Maalai, a student project on what drives the evening electricity peak.
 
 - `sources/grids.yaml` records every grid: where its number comes from, what "demand" includes there, and its licence.
 - `sources/countries.csv` lists every country and inhabited territory with its newest yearly demand and the grids collected there. `tools/countries.py` rebuilds it.
 - `collector/` holds one adapter per source. One broken source never stops the others.
 - `samples/` holds one recorded answer per source, which the tests read.
+- `sources/missing.yaml` says for every other country why it has no live feed here.
+- `site/` holds the pages of the public site as they were built, without readings. The workflow `pages` puts the newest readings beside them, publishes both, and then uses the published site as a visitor does. It also runs after every collection, so the page reads files of its own address that are never older than the last run. The pages and both programs in `tools/*.mjs` are built in the product's own repository.
 - `docs/runbooks/source-broken.md` says what to do when a source stops. A daily workflow checks every source and fails, with a reason, when one has gone silent.
 - The [`data` branch](../../tree/data) holds the readings in monthly Parquet files, the raw answers beside them, `world.json` with the last 36 days on a 30-minute step, `countries.json` and `status.json`.
 - `sources/history.yaml` lists 16 sources of past years, and `tools/history.py` fetches them. A file that a site gives only to people is downloaded by hand and lies in `sources/by-hand`. The workflow `history` puts the result into the release [`grid-history`](../../releases/tag/grid-history).
@@ -23,6 +27,8 @@ pytest
 python -m collector.run --data data
 python -m collector.run --data data --days 35
 ```
+
+The site, with the newest readings: `tools/site.sh`, then `npm install --no-save playwright-core` and `node tools/journeys.mjs site`, which opens the pages and tries them out.
 
 ## Credits
 
@@ -47,5 +53,6 @@ Each source keeps its own licence and credit line, listed in `sources/grids.yaml
 - Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca
 - Grupo ICE, DOCSE, curva de demanda del SEN, CC BY-SA 4.0. Readings of Costa Rica taken from this repository must be shared under the same licence
 - XM, SiMEM, demanda real nacional
+- The homes behind the thread on the site: UK Power Networks, Low Carbon London, CC BY 4.0
 - Yearly demand by country: Ember, CC BY 4.0, through Our World in Data
 - Places of countries: Natural Earth, public domain

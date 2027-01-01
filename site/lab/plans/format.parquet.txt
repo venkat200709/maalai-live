@@ -1,0 +1,23 @@
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 2
+   +- *(3) Sort [slot#4L ASC NULLS FIRST], true, 0
+      +- AQEShuffleRead coalesced
+         +- ShuffleQueryStage 1
+            +- Exchange rangepartitioning(slot#4L ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=75]
+               +- *(2) HashAggregate(keys=[_groupingexpression#14L], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[slot#4L, readings#5L, kwh#6])
+                  +- AQEShuffleRead coalesced
+                     +- ShuffleQueryStage 0
+                        +- Exchange hashpartitioning(_groupingexpression#14L, 32), ENSURE_REQUIREMENTS, [plan_id=44]
+                           +- *(1) HashAggregate(keys=[_groupingexpression#14L], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[_groupingexpression#14L, count#18L, sum#19, isEmpty#20])
+                              +- *(1) Project [kwh#3, (cast((hour(read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND, Some(UTC)) * 2) as bigint) + FLOOR((cast(minute(read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND, Some(UTC)) as double) / 30.0))) AS _groupingexpression#14L]
+                                 +- *(1) ColumnarToRow
+                                    +- FileScan parquet [read_at#2,kwh#3] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/lab/parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<read_at:timestamp,kwh:double>
++- == Initial Plan ==
+   Sort [slot#4L ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(slot#4L ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=20]
+      +- HashAggregate(keys=[_groupingexpression#14L], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[slot#4L, readings#5L, kwh#6])
+         +- Exchange hashpartitioning(_groupingexpression#14L, 32), ENSURE_REQUIREMENTS, [plan_id=17]
+            +- HashAggregate(keys=[_groupingexpression#14L], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[_groupingexpression#14L, count#18L, sum#19, isEmpty#20])
+               +- Project [kwh#3, (cast((hour(read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND, Some(UTC)) * 2) as bigint) + FLOOR((cast(minute(read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND, Some(UTC)) as double) / 30.0))) AS _groupingexpression#14L]
+                  +- FileScan parquet [read_at#2,kwh#3] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/data/lab/parquet], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<read_at:timestamp,kwh:double>

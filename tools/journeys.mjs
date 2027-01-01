@@ -1,0 +1,272 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { extname, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
+// web/scripts/serve.mjs
+const TYPES = {
+	".html": "text/html; charset=utf-8",
+	".js": "text/javascript",
+	".css": "text/css",
+	".json": "application/json",
+	".txt": "text/plain; charset=utf-8",
+	".woff2": "font/woff2"
+};
+async function serve(folder, base = "") {
+	const server = createServer(async (request, response) => {
+		const { pathname } = new URL(request.url, "http://localhost");
+		const path = pathname.startsWith(base) ? pathname.slice(base.length) : "/missing";
+		const wanted = path === "" || path === "/" ? "/index.html" : extname(path) ? path : `${path}.html`;
+		try {
+			const body = await readFile(join(folder, wanted));
+			const small = extname(wanted) !== ".woff2" && /gzip/.test(request.headers["accept-encoding"]);
+			response.writeHead(200, {
+				"content-type": TYPES[extname(wanted)] ?? "application/octet-stream",
+				...small && { "content-encoding": "gzip" }
+			});
+			response.end(small ? gzipSync(body) : body);
+		} catch {
+			response.writeHead(404).end();
+		}
+	});
+	await new Promise((ready) => server.listen(0, ready));
+	return {
+		address: `http://localhost:${server.address().port}${base}`,
+		close: () => server.close()
+	};
+}
+// web/scripts/journeys.mjs
+const require = createRequire(import.meta.url);
+const { chromium } = (() => {
+	try {
+		return require("playwright");
+	} catch {
+		return require("playwright-core");
+	}
+})();
+const given = process.argv[2];
+const site = given?.startsWith("http") ? {
+	address: given.replace(/\/$/, ""),
+	close() {}
+} : await serve(given || join(import.meta.dirname, "../out"), given && "/maalai-live");
+const { origin } = new URL(site.address);
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
+const problems = [];
+async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...rest } = {}) {
+	const context = await browser.newContext({
+		viewport: {
+			width,
+			height
+		},
+		acceptDownloads: true,
+		...rest
+	});
+	if (!fresh) await context.addInitScript(() => localStorage.setItem("maalai-visited", "yes"));
+	const page = await context.newPage();
+	page.on("pageerror", (error) => problems.push(`${path}: ${error.message}`));
+	page.on("request", (request) => {
+		const url = new URL(request.url());
+		if (!["data:", "blob:"].includes(url.protocol) && url.origin !== origin) problems.push(`${path} asks ${url.origin}`);
+	});
+	await page.goto(`${site.address}${path}`);
+	return page;
+}
+const flowers = (page) => page.locator("svg[aria-label^='Map'] .flower");
+const title = (page) => page.locator("h1").innerText();
+const painted = (page) => page.evaluate(() => {
+	const canvas = document.querySelector("canvas");
+	const small = new OffscreenCanvas(200, 80).getContext("2d");
+	small.drawImage(canvas, 0, 0, 200, 80);
+	const { data } = small.getImageData(0, 0, 200, 80);
+	return data.filter((value, index) => index % 4 === 3 && value > 128).length;
+});
+const journeys = {
+	async "the first visit opens with a globe and ends on the map"() {
+		const page = await open("/", { fresh: true });
+		await page.locator("canvas").first().waitFor();
+		assert.equal(await flowers(page).count(), 0);
+		await flowers(page).first().waitFor({ timeout: 15e3 });
+		assert.match(await title(page), /^It is (evening now in|not evening in)/);
+		await page.reload();
+		await flowers(page).first().waitFor();
+	},
+	async "a key skips the globe"() {
+		const page = await open("/", { fresh: true });
+		await page.locator("canvas").first().waitFor();
+		await page.keyboard.press("Escape");
+		await flowers(page).first().waitFor({ timeout: 1e3 });
+	},
+	async "the page tells how fresh each grid is, and the table agrees"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		const [live, all] = (await page.getByText(/of \d+ grids are live/).innerText()).match(/\d+/g).map(Number);
+		await page.getByText("The same grids as a table").click();
+		const rows = page.locator("table tbody tr");
+		assert.equal(await rows.count(), all);
+		const late = (await rows.allInnerTexts()).filter((row) => /out of date|no reading/i.test(row)).length;
+		assert.equal(all - late, live);
+	},
+	async "the last 24 hours play, pause and end at now"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		await page.waitForTimeout(800);
+		const before = await painted(page);
+		const began = Date.now();
+		await page.getByRole("button", { name: "Watch the last 24 hours" }).click();
+		await page.getByText("Replay of").waitFor();
+		await page.waitForTimeout(4e3);
+		assert.match(await title(page), /^It was/);
+		const during = await painted(page);
+		assert.ok(Math.abs(during - before) < .06 * before, `land ${before} still, ${during} playing`);
+		await page.getByRole("button", { name: "Watch the last 24 hours" }).waitFor({ timeout: 4e4 });
+		const lasted = Date.now() - began;
+		assert.ok(lasted > 19e3 && lasted < 26e3, `the day took ${lasted} ms`);
+		assert.match(await title(page), /^It is/);
+	},
+	async "a moment of the past has its own link"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		await page.getByRole("slider").focus();
+		for (let step = 0; step < 6; step++) await page.keyboard.press("ArrowLeft");
+		await page.waitForURL(/at=/);
+		const moment = await page.getByText("Replay of").innerText();
+		const told = await title(page);
+		await page.reload();
+		await flowers(page).first().waitFor();
+		assert.equal(await page.getByText("Replay of").innerText(), moment);
+		assert.equal(await title(page), told);
+		await page.getByRole("button", { name: "Back to now" }).click();
+		assert.match(await title(page), /^It is/);
+	},
+	async "earlier days can be played too"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		await page.getByRole("button", { name: "A day earlier" }).click();
+		await page.getByText("Replay of").waitFor();
+		await page.getByRole("button", { name: "A day earlier" }).click();
+		await page.getByRole("button", { name: "Go on" }).click();
+		await page.getByRole("button", { name: "Pause" }).click();
+		assert.match(await title(page), /^It was/);
+	},
+	async "the keyboard walks from grid to grid and opens one"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		await flowers(page).and(page.locator("[tabindex='0']")).focus();
+		const from = await page.evaluate(() => document.activeElement.getAttribute("data-grid"));
+		await page.keyboard.press("ArrowRight");
+		const to = await page.evaluate(() => document.activeElement.getAttribute("data-grid"));
+		assert.notEqual(to, from);
+		await page.keyboard.press("Enter");
+		const panel = page.getByRole("region").or(page.getByRole("dialog")).filter({ hasText: "Licence:" });
+		await panel.waitFor();
+		assert.match(await panel.innerText(), /measured .* local time/);
+		assert.match(page.url(), new RegExp(`place=${to}`));
+		await page.keyboard.press("Escape");
+		await panel.waitFor({ state: "detached" });
+		assert.equal(await page.evaluate(() => document.activeElement.getAttribute("data-grid")), to);
+	},
+	async "a country without a live feed says so and gives its dated figure"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		await page.getByLabel("Find a place").fill("nigeri");
+		await page.keyboard.press("Enter");
+		await page.getByRole("heading", { name: "Nigeria" }).waitFor();
+		await page.getByText(/No live demand is shown here/).waitFor();
+		await page.getByText(/yearly figure is .* TWh in 20\d\d/).waitFor();
+		await page.getByLabel("Find a place").fill("Atlantis");
+		await page.keyboard.press("Enter");
+		await page.getByText("Not found").waitFor();
+	},
+	async "a region spreads its flowers and has its own link"() {
+		const page = await open();
+		await flowers(page).first().waitFor();
+		const all = await flowers(page).count();
+		await page.getByLabel("Look at").selectOption("Europe");
+		await page.waitForURL(/region=Europe/);
+		const some = await flowers(page).count();
+		assert.ok(some > 20 && some < all, `${some} of ${all}`);
+	},
+	async "with reduced motion nothing moves by itself"() {
+		const page = await open("/", {
+			fresh: true,
+			reducedMotion: "reduce"
+		});
+		await page.locator("canvas").first().waitFor();
+		await flowers(page).first().waitFor({ timeout: 2e3 });
+	},
+	async "clock or sun shows both groups and every grid"() {
+		const page = await open("/clock-or-sun");
+		await page.getByRole("heading", { level: 1 }).waitFor();
+		await page.getByText(/^Grids that never change them: \d+/).waitFor();
+		for (const choice of await page.getByRole("radio").all()) await choice.check();
+		await page.getByText("Every grid as a table").click();
+		assert.ok(await page.locator("tbody tr").count() > 50);
+		const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download it as CSV" }).click()]);
+		assert.equal(file.suggestedFilename(), "maalai-clock-or-sun.csv");
+	},
+	async "the sources screen names every grid, licence and missing country"() {
+		const page = await open("/sources");
+		await page.getByRole("heading", { name: "Grids and their sources" }).waitFor();
+		const { countries } = await (await page.request.get(`${site.address}/live/countries.json`)).json();
+		const text = await page.locator("main").innerText();
+		for (const { name } of countries) assert.ok(text.includes(name), `${name} is not on the page`);
+		const licences = await page.getByText("Licence:").count();
+		assert.ok(licences > 10);
+		await page.getByLabel("Find a country, grid or source").fill("denmark");
+		await page.getByText("Denmark West").waitFor();
+		assert.equal(await page.getByText("Uruguay").count(), 0);
+		const file = await page.request.get(`${site.address}/live/now.json`);
+		assert.ok((await file.json()).grids.length > 100);
+	},
+	async "nothing runs off a phone, and a grid slides up"() {
+		for (const path of [
+			"/",
+			"/clock-or-sun",
+			"/lab",
+			"/sources"
+		]) {
+			const page = await open(path, {
+				width: 390,
+				height: 844,
+				hasTouch: true,
+				isMobile: true
+			});
+			await page.getByRole("heading").first().waitFor();
+			await page.waitForTimeout(600);
+			const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+			assert.ok(wide <= 390, `${path} is ${wide} wide`);
+			if (path !== "/") continue;
+			const spot = await flowers(page).first().locator("circle").first().boundingBox();
+			await page.touchscreen.tap(spot.x + spot.width / 2, spot.y + spot.height / 2);
+			await page.getByText("Licence:").waitFor();
+		}
+	}
+};
+const wanted = process.argv[3];
+const chosen = Object.entries(journeys).filter(([name]) => !wanted || name.includes(wanted));
+let failed = 0;
+const queue = [...chosen];
+const walk = async () => {
+	for (let next = queue.shift(); next; next = queue.shift()) {
+		const [name, journey] = next;
+		try {
+			await journey();
+			console.log(`passed  ${name}`);
+		} catch (error) {
+			failed += 1;
+			console.log(`FAILED  ${name}\n        ${error.message.split("\n").slice(0, 6).join("\n        ")}`);
+		}
+	}
+};
+await Promise.all([
+	walk(),
+	walk(),
+	walk()
+]);
+await browser.close();
+site.close();
+for (const problem of new Set(problems)) console.log(`problem  ${problem}`);
+process.exitCode = failed || problems.length ? 1 : 0;
+console.log(`${chosen.length - failed} of ${chosen.length} journeys passed`);
+export {};
