@@ -315,7 +315,7 @@ const journeys = {
 	async "a file of your own is read with the connection switched off, and nothing is sent"() {
 		const page = await open("/your-home");
 		await page.waitForLoadState("networkidle");
-		if (process.env.BROWSER === "webkit") await page.context().route("**", (route) => route.abort());
+		if (process.env.BROWSER === "webkit") await page.context().route(/^https?:/, (route) => route.abort());
 		else await page.context().setOffline(true);
 		const asked = [];
 		page.on("request", (request) => asked.push(request.url()));
@@ -359,6 +359,9 @@ const journeys = {
 		await reach("Look at a sample home");
 		await page.keyboard.press("Enter");
 		await page.getByText("Close this file").waitFor();
+		const held = page.locator("h1:focus");
+		await held.waitFor();
+		assert.match(await held.innerText(), /^Your evening peaks at/);
 		await reach("November to February");
 		await page.keyboard.press("ArrowDown");
 		await page.getByText(/March, April, September and October, between/).waitFor();
@@ -368,6 +371,8 @@ const journeys = {
 		await reach("The average day as a table");
 		await page.keyboard.press("Enter");
 		await page.locator("tbody tr").first().waitFor();
+		await page.getByRole("button", { name: "Close this file" }).press("Enter");
+		await page.locator("h1:focus", { hasText: "See your own evening" }).waitFor();
 	},
 	async "every chart and the map can be saved as a picture"() {
 		const held = /* @__PURE__ */ new Set();

@@ -63,6 +63,10 @@ const page = await context.newPage();
 async function open(path) {
 	note(`== ${path}`);
 	await page.goto(`${site.address}${path}`, { waitUntil: "networkidle" });
+	await page.evaluate(() => window.addEventListener("click", (event) => event.stopImmediatePropagation(), {
+		capture: true,
+		once: true
+	}));
 	await navigateNVDAtoWebContent({
 		nvda,
 		page,
