@@ -25,8 +25,8 @@ function fromSunset(lat, lon, time) {
 }
 // ../packages/live/src/definitions.ts
 const MINUTE$3 = 6e4;
-const HOUR = 60 * MINUTE$3;
-const DAY$2 = 24 * HOUR;
+const HOUR$1 = 60 * MINUTE$3;
+const DAY$2 = 24 * HOUR$1;
 const WINDOW = {
 	opens: -2,
 	closes: 6
@@ -88,7 +88,7 @@ function median(values) {
 }
 const inWindow = (hours) => hours >= WINDOW.opens && hours <= WINDOW.closes;
 function eveningDate(grid, time) {
-	return localParts(time - (fromSunset(grid.lat, grid.lon, time) ?? 0) * HOUR, grid.time_zone).date;
+	return localParts(time - (fromSunset(grid.lat, grid.lon, time) ?? 0) * HOUR$1, grid.time_zone).date;
 }
 function evenings(grid, start, step, every = step) {
 	const dayOf = (time) => Math.floor(localTime(time, grid.time_zone) / DAY$2);
@@ -102,7 +102,7 @@ function evenings(grid, start, step, every = step) {
 		days.get(day)?.push(value);
 		const hours = fromSunset(grid.lat, grid.lon, time);
 		if (hours === null || !inWindow(hours)) return;
-		const evening = dayOf(time - hours * HOUR);
+		const evening = dayOf(time - hours * HOUR$1);
 		windows.set(evening, windows.get(evening) ?? []);
 		windows.get(evening)?.push({
 			time,
@@ -110,7 +110,7 @@ function evenings(grid, start, step, every = step) {
 		});
 	});
 	const daySlots = DAY$2 / every;
-	const windowSlots = (WINDOW.closes - WINDOW.opens) * HOUR / every;
+	const windowSlots = (WINDOW.closes - WINDOW.opens) * HOUR$1 / every;
 	const found = [];
 	for (const [number, window] of windows) {
 		const day = days.get(number) ?? [];
@@ -200,7 +200,7 @@ function windowAround(grid, start, step, at) {
 		later: [],
 		over: false
 	};
-	const slotOf = (edge) => (at + (edge - hours) * HOUR - start) / step;
+	const slotOf = (edge) => (at + (edge - hours) * HOUR$1 - start) / step;
 	const [first, last] = [Math.max(0, Math.ceil(slotOf(WINDOW.opens))), Math.floor(slotOf(WINDOW.closes))];
 	const here = Math.floor((at - start) / step);
 	const held = (from, to) => grid.series.slice(from, to).filter((value) => value !== null);
@@ -304,6 +304,9 @@ const MINUTE$2 = 6e4;
 const DAY$1 = 24 * (60 * MINUTE$2);
 const WHOLE = .95;
 const SOON = 2;
+function silenceAt({ silences = [] }, moment) {
+	return silences.find(({ from, until }) => Date.parse(from) <= moment && moment < Date.parse(until)) ?? null;
+}
 function daysOf(world, grid) {
 	const start = Date.parse(world.start);
 	const step = world.step_minutes * MINUTE$2;
@@ -334,9 +337,24 @@ function daysOf(world, grid) {
 }
 // ../packages/live/src/record.ts
 const MINUTE$1 = 6e4;
+const HOUR = 60 * MINUTE$1;
 const HOLDS = 6;
+const UNREAD = ".";
 const share = (part, all) => all > 0 ? Math.round(100 * part / all) / 100 : 0;
-const liveShare = ({ live_then = "" }) => live_then.length > 0 ? live_then.replaceAll("-", "").length / live_then.length : 0;
+function liveShare(world, { live_then = "" }) {
+	const first = Date.parse(world.watched_from ?? "");
+	const watched = [...live_then].filter((told, slot) => told !== UNREAD && !silenceAt(world, first + slot * world.step_minutes * MINUTE$1));
+	return watched.length > 0 ? watched.filter((told) => told !== "-").length / watched.length : void 0;
+}
+function silent({ watched_from, generated_at, silences = [] }) {
+	const first = Date.parse(watched_from ?? generated_at);
+	const hours = (from, until) => Math.max(0, Date.parse(until) - from) / HOUR;
+	const held = silences.map(({ from, until }) => hours(Math.max(first, Date.parse(from)), until));
+	return {
+		hours: Math.round(held.reduce((sum, one) => sum + one, 0)),
+		of: Math.round(hours(first, generated_at))
+	};
+}
 function month(world) {
 	const counts = /* @__PURE__ */ new Map();
 	for (const { date, evening } of world.grids.flatMap((grid) => daysOf(world, grid))) {
@@ -426,6 +444,7 @@ function record(world) {
 	const holds = still.map(({ same, all }) => share(same, all));
 	return {
 		since: world.watched_from ?? null,
+		silent: silent(world),
 		days: dates.size,
 		seen,
 		early,
@@ -462,7 +481,8 @@ function recent(world) {
 			...grid,
 			rest: [],
 			live_then: grid.live_then?.slice(unseen),
-			live_share: liveShare(grid),
+			live_share: liveShare(world, grid),
+			live_ever: /[^.-]/.test(grid.live_then ?? ""),
 			series: grid.series.slice(skipped),
 			usual: usualSince(world, grid, first)
 		}))

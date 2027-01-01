@@ -156,6 +156,7 @@ sources:
     as_published: true
     terms_note: Material may be used and copied for non-commercial, personal or educational purposes when it is not modified and its copyright notice stays. Only the current value is offered, so a missed run cannot be filled. The report host refuses encrypted connections from here, so it is read over plain http.
     proven: 2026-12-31
+    remark: Its terms do not speak of passing single values on. We read them as allowing this page, unchanged and with its notice. That is our judgement, not their word.
   ieso:
     name: Independent Electricity System Operator, Ontario
     address: https://reports-public.ieso.ca/public/RealtimeTotals/
@@ -169,6 +170,7 @@ sources:
     as_published: true
     terms_note: The terms grant a licence to use and reproduce the content when the notice above goes with it. History is filled up to seven days back.
     proven: 2026-12-31
+    remark: Its terms allow use and reproduction and do not speak of passing data on. Showing it here is our judgement, not their word.
   aemo_wa:
     name: Australian Energy Market Operator, Western Australia
     address: https://data.wa.aemo.com.au/public/market-data/wemde/operationalDemandWithdrawal/

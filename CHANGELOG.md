@@ -2,8 +2,16 @@
 
 ## 2027-01-01
 
+Fixed
+
+- A corrected reading keeps the time of its first arrival. Before, the correction overwrote it, and a grid whose source corrects its numbers looked as if it had been out of date. `tools/arrivals.py` mends what was stored before from older snapshots of the `data` branch: start `collect` by hand with `arrivals`.
+- A yearly figure of zero, as Ember gives for Niue, is no longer taken for a missing one.
+
 Added
 
+- `world.json` lists the `silences` of the collector, and `live_then` has a point for each half hour before a source was first read.
+- `countries.json` gives with `read_year` the year on which the share of a country rests.
+- The records of Alberta and Ontario say that showing them is our reading of terms that do not speak of passing data on.
 - `world.json` and `now.json` carry `watched_from` and, for each grid, `live_then`: for each half hour since then one sign that says how many half hours old the newest reading was that had arrived (0 to 9, then a to z), or a dash when the grid was out of date. `now.json` also gives the share of half hours in which a grid was live.
 - `now.json` counts in `kept` how often the highest demand of the day fell in the evening over 28 days, and how many evenings climbed and did not come down again.
 - A year of a grid counts from nine tenths of its hours, before 97%. This adds Cyprus to `sources/yearly.csv`.
@@ -13,7 +21,7 @@ Added
 - `sources/yearly.csv` and `tools/yearly.py`: what each grid metered in its newest whole year, from the release `grid-history`. The share of a country now rests on it. Before, a country whose grids cover its whole area counted as 100%.
 - `status.json` tells since when each source is visited, and when the collector was silent for longest.
 - `sources/missing.yaml` keeps places apart whose operators stand in a public list and were not read yet.
-- The public site: the World screen with its garland and the replay of the last 24 hours, "Clock or sun?", the Spark lab and Sources. The workflow `pages` publishes it after every collection, with the readings as files of the same address, and 13 browser journeys try the published pages.
+- The public site: the World screen with its garland and the replay of the last 24 hours, "Clock or sun?", the Spark lab and Sources. The workflow `pages` publishes it after every collection, with the readings as files of the same address, and browser journeys try the published pages.
 - `sources/missing.yaml`: for every country and territory without a public live feed here, why. `countries.json` carries the reason as `missing`, and lists under `grids` only what the run collected.
 
 Changed

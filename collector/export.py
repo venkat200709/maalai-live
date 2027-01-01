@@ -19,7 +19,7 @@ HISTORY = timedelta(days=36)
 USUAL = timedelta(days=30)
 COLLECTED_EVERY = 15
 LATE = 3
-LATE_MARK = "-"
+LATE_MARK, UNREAD_MARK = "-", "."
 AGES = digits + ascii_lowercase
 SILENT = timedelta(hours=1)
 HOURS_A_YEAR = 8766
@@ -73,7 +73,16 @@ def is_live(grid: Grid, source: Source, latest: datetime | None, now: datetime) 
     return now - ended <= LATE * timedelta(minutes=max(source.interval_minutes, COLLECTED_EVERY))
 
 
-def live_then(rows: Iterable[Row], moments: Iterable[datetime], grid: Grid, source: Source) -> str:
+def silences(runs: Iterable[Row]) -> list[tuple[datetime, datetime]]:
+    starts = sorted({run["started_at"] for run in runs})
+    return [
+        (since, until) for since, until in zip(starts, starts[1:], strict=False) if until - since > SILENT
+    ]
+
+
+def live_then(
+    rows: Iterable[Row], moments: Iterable[datetime], grid: Grid, source: Source, first_read: datetime
+) -> str:
     waiting = deque(sorted(rows, key=lambda row: row["received_at"]))
     newest: datetime | None = None
     told = []
@@ -82,7 +91,8 @@ def live_then(rows: Iterable[Row], moments: Iterable[datetime], grid: Grid, sour
             measured_at: datetime = waiting.popleft()["measured_at"]
             newest = measured_at if newest is None else max(newest, measured_at)
         fresh = newest if is_live(grid, source, newest, moment) else None
-        told.append(AGES[(moment - binned(fresh)) // STEP] if fresh else LATE_MARK)
+        missing = UNREAD_MARK if moment < first_read else LATE_MARK
+        told.append(AGES[(moment - binned(fresh)) // STEP] if fresh else missing)
     return "".join(told)
 
 
@@ -92,7 +102,12 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
     for row in store.readings.since(start):
         if row["flag"] == "ok":
             by_grid[row["grid"]].append(row)
-    first_visit = min((run["started_at"] for run in store.runs.since(start)), default=now)
+    runs = store.runs.since(start)
+    first_visit = min((run["started_at"] for run in runs), default=now)
+    first_read: dict[str, datetime] = {}
+    for run in runs:
+        if run["ok"]:
+            first_read.setdefault(run["source"], run["started_at"])
     half_hours = (start + STEP * slot for slot in range(int((now - start) / STEP) + 1))
     watched = [moment for moment in half_hours if moment >= first_visit]
     records = []
@@ -110,7 +125,7 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
                 and {"measured_at": iso(latest["measured_at"]), "megawatts": latest["megawatts"]},
                 "rest": rest_dates(grid, start.astimezone(zone).date(), now.astimezone(zone).date()),
                 "series": series(rows, start, now, averaged, source.as_published),
-                "live_then": live_then(rows, watched, grid, source),
+                "live_then": live_then(rows, watched, grid, source, first_read.get(grid.source, now)),
             }
         )
     used = {grid.source for grid in grids.values()}
@@ -119,6 +134,7 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
         "start": iso(start),
         "step_minutes": 30,
         "watched_from": iso(watched[0]) if watched else None,
+        "silences": [{"from": iso(since), "until": iso(until)} for since, until in silences(runs)],
         "sources": {
             key: asdict(source) | {"credit": source.credit.replace("{month}", f"{now:%b %Y}")}
             for key, source in sources.items()
@@ -131,9 +147,9 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
 def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any]:
     runs = store.runs.since(now - timedelta(days=30))
     starts = sorted({run["started_at"] for run in runs})
-    gaps = list(zip(starts, starts[1:], strict=False))
+    gaps = zip(starts, starts[1:], strict=False)
     silence = max(gaps, key=lambda pair: pair[1] - pair[0], default=None)
-    silences = [until - since for since, until in gaps if until - since > SILENT]
+    long = [until - since for since, until in silences(runs)]
     report = {}
     for source in sources:
         mine = [run for run in runs if run["source"] == source]
@@ -153,8 +169,8 @@ def status(store: Store, sources: Iterable[str], now: datetime) -> dict[str, Any
         "generated_at": iso(now),
         "first_visit": iso(starts[0]) if starts else None,
         "longest_silence": silence and {"from": iso(silence[0]), "until": iso(silence[1])},
-        "silences": len(silences),
-        "silent_hours": round(sum(silences, timedelta()) / timedelta(hours=1), 1),
+        "silences": len(long),
+        "silent_hours": round(sum(long, timedelta()) / timedelta(hours=1), 1),
         "sources": report,
     }
 
@@ -170,7 +186,7 @@ def coverage(
     sources: dict[str, Source],
     grids: dict[str, Grid],
     countries: list[Country],
-    metered: Mapping[str, float],
+    metered: Mapping[str, tuple[float, int]],
     now: datetime,
 ) -> dict[str, Any]:
     latest: dict[str, datetime] = {}
@@ -181,7 +197,8 @@ def coverage(
             measured_at: datetime = row["measured_at"]
             latest[row["grid"]] = max(measured_at, latest.get(row["grid"], measured_at))
     yearly = {
-        grid: metered.get(grid, fmean(megawatts) * HOURS_A_YEAR / 1e6) for grid, megawatts in values.items()
+        grid: metered[grid][0] if grid in metered else fmean(megawatts) * HOURS_A_YEAR / 1e6
+        for grid, megawatts in values.items()
     }
     live = {key for key in yearly if is_live(grids[key], sources[grids[key].source], latest[key], now)}
     whole_world = sum(country.yearly_twh or 0 for country in countries)
@@ -197,6 +214,7 @@ def coverage(
             | {
                 "grids": shown,
                 "missing": None if shown else country.missing,
+                "read_year": min((metered[grid][1] for grid in shown if grid in metered), default=None),
                 "collected_share": round(collected_share, 3),
                 "live_share": round(live_share, 3),
                 "newest_reading": iso(newest),

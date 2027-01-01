@@ -10,6 +10,7 @@ from collector.config import load
 from collector.run import FIRST_RUN, collect, reached
 from collector.store import ShrinkError, Store
 from collector.web import FetchError, Web
+from tools.arrivals import first_arrivals
 
 SOURCES, GRIDS = load()
 NOW = datetime(2026, 12, 30, 16, 40, tzinfo=UTC)
@@ -45,6 +46,32 @@ def test_corrected_value_replaces_the_old_one(tmp_path: Path) -> None:
     collect(store, britain({"2026-12-30T16:00:00Z": 34656}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
     collect(store, britain({"2026-12-30T16:00:00Z": 34700}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
     assert [row["megawatts"] for row in store.readings.since(NOW - timedelta(days=1))] == [34700]
+
+
+def test_a_correction_keeps_the_time_at_which_the_reading_first_arrived(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    collect(store, britain({"2026-12-30T16:00:00Z": 34656}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    [first] = store.readings.since(NOW - timedelta(days=1))
+    collect(store, britain({"2026-12-30T16:00:00Z": 34700}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    assert store.readings.since(NOW - timedelta(days=1)) == [first | {"megawatts": 34700}]
+
+
+def test_an_arrival_that_was_refused_does_not_count_as_the_first(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    collect(store, britain({"2026-12-30T16:00:00Z": 1}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    [refused] = store.readings.since(NOW - timedelta(days=1))
+    collect(store, britain({"2026-12-30T16:00:00Z": 34700}), SOURCES["elexon"], GRIDS, NOW, timedelta(days=1))
+    [kept] = store.readings.since(NOW - timedelta(days=1))
+    assert refused["flag"] != "ok"
+    assert kept["received_at"] > refused["received_at"]
+
+
+def test_older_snapshots_give_a_reading_its_first_arrival_back() -> None:
+    late = {"grid": "gb", "measured_at": NOW, "received_at": NOW + timedelta(hours=9), "flag": "ok"}
+    early = late | {"received_at": NOW + timedelta(hours=1)}
+    refused = late | {"received_at": NOW, "flag": "from the future"}
+    other = late | {"grid": "fr"}
+    assert first_arrivals([late, other], [[early], [refused], [late]]) == [early]
 
 
 def test_a_source_is_not_asked_before_it_can_have_news(tmp_path: Path) -> None:

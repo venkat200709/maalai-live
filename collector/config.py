@@ -96,9 +96,9 @@ class Country:
     missing: str
 
 
-def load_yearly(path: Path = YEARLY_FILE) -> dict[str, float]:
+def load_yearly(path: Path = YEARLY_FILE) -> dict[str, tuple[float, int]]:
     with path.open(encoding="utf-8", newline="") as file:
-        return {row["grid"]: float(row["twh"]) for row in csv.DictReader(file)}
+        return {row["grid"]: (float(row["twh"]), int(row["year"])) for row in csv.DictReader(file)}
 
 
 def load_missing(path: Path = MISSING_FILE) -> tuple[dict[str, str], str]:
