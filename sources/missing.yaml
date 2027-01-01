@@ -1,0 +1,21 @@
+private:
+  text: We collect its live demand, but only privately. The terms of its source do not say clearly that it may be published.
+  places: [IND, PAN, GTM, PRI, FRO]
+consent:
+  text: Its operators show live demand, but their terms ask for consent first or forbid showing it elsewhere.
+  places: [JPN, MEX, ARG, CHL, ZAF, PHL, PAK]
+closed:
+  text: The site with its live demand turns programs away, and we do not work around that.
+  places: [SGP, KAZ]
+unreachable:
+  text: The site of its operator refuses or does not answer our collector.
+  places: [MYS, ISL, UKR, KOR, RUS, VNM, IDN, NGA, MAR, TUN]
+unread:
+  text: Its operator has a page about demand, but we could not get measured values from it.
+  places: [THA, PER, ISR]
+account:
+  text: Its operator gives live demand only to people with an account, and we do not have one.
+  places: [TUR]
+none:
+  text: We found no live feed of its demand.
+  places: []

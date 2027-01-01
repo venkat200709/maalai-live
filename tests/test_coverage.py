@@ -67,3 +67,14 @@ def test_coverage_counts_whole_countries_fully_and_others_by_their_mean(tmp_path
     live = (twh["ITA"] + india * twh["IND"]) / report["world_twh"]
     assert report["live_share"] == pytest.approx(live, abs=1e-4)
     assert report["collected_share"] == pytest.approx(live + twh["NZL"] / report["world_twh"], abs=1e-4)
+
+
+def test_every_place_without_a_public_feed_says_why(tmp_path: Path) -> None:
+    public = {key: grid for key, grid in GRIDS.items() if SOURCES[grid.source].republish}
+    report = coverage(Store(tmp_path), SOURCES, public, COUNTRIES, NOW)
+    found = {record["code"]: record for record in report["countries"]}
+    assert all(bool(record["missing"]) != bool(record["grids"]) for record in report["countries"])
+    private = {code for code, record in found.items() if "only privately" in (record["missing"] or "")}
+    assert private == {"IND", "PAN", "GTM", "PRI", "FRO"}
+    assert found["IND"]["grids"] == []
+    assert found["CHN"]["missing"] == "We found no live feed of its demand."

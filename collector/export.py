@@ -148,9 +148,12 @@ def coverage(
         collected_twh += collected_share * (country.yearly_twh or 0)
         live_twh += live_share * (country.yearly_twh or 0)
         newest = max((latest[grid] for grid in country.grids if grid in latest), default=None)
+        shown = [grid for grid in country.grids if grid in grids]
         records.append(
             asdict(country)
             | {
+                "grids": shown,
+                "missing": None if shown else country.missing,
                 "collected_share": round(collected_share, 3),
                 "live_share": round(live_share, 3),
                 "newest_reading": iso(newest),
