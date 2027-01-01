@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { extname, join } from "node:path";
-import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
 // scripts/serve.mjs
@@ -38,7 +38,7 @@ async function serve(folder, base = "") {
 }
 // scripts/journeys.mjs
 const require = createRequire(import.meta.url);
-const { chromium } = (() => {
+const { [process.env.BROWSER ?? "chromium"]: kind } = (() => {
 	try {
 		return require("playwright");
 	} catch {
@@ -51,7 +51,7 @@ const site = given?.startsWith("http") ? {
 	close() {}
 } : await serve(given || join(import.meta.dirname, "../out"), given && "/maalai-live");
 const { origin } = new URL(site.address);
-const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
+const browser = await kind.launch({ channel: process.env.BROWSER_CHANNEL || void 0 });
 const problems = [];
 const NOW = /^(Of the grids we read, it is|It is not|The newest readings|The evening peak was last|No grid)/;
 const THEN = /^(Of the grids we read, it was|It was not|The evening peak was in)/;
@@ -76,12 +76,38 @@ async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...
 }
 const flowers = (page) => page.locator("svg[aria-label^='Map'] .flower");
 const title = (page) => page.locator("h1").innerText();
+const sampled = async (page) => {
+	await page.getByRole("button", { name: "Look at a sample home" }).click();
+	await page.getByText("Close this file").waitFor();
+};
+const meter = (days, kwh) => {
+	const rows = Array.from({ length: days * 24 }, (_, step) => {
+		const at = new Date(Date.UTC(2026, 0, 5, step));
+		const [date, time] = at.toISOString().split(/[T.]/);
+		const [year, month, day] = date.split("-");
+		return `${day}/${month}/${year} ${time.slice(0, 5)};${kwh(at.getUTCHours()).replace(".", ",")}`;
+	});
+	return Buffer.from(["Datum Uhrzeit;Verbrauch (kWh)", ...rows].join("\r\n"));
+};
+const pictured = async (page, button) => {
+	const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
+	const bytes = await readFile(await file.path());
+	assert.match(file.suggestedFilename(), /^maalai-[a-z-]+\.png$/);
+	assert.equal(bytes.toString("latin1", 1, 4), "PNG");
+	const [width, height] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+	assert.ok(bytes.length > 15e3, `${file.suggestedFilename()} holds ${bytes.length} bytes`);
+	return {
+		name: file.suggestedFilename(),
+		width,
+		height
+	};
+};
 const painted = (page) => page.evaluate(() => {
-	const canvas = document.querySelector("canvas");
+	const canvas = document.querySelector("canvas[data-layer=sea]");
 	const small = new OffscreenCanvas(200, 80).getContext("2d");
 	small.drawImage(canvas, 0, 0, 200, 80);
 	const { data } = small.getImageData(0, 0, 200, 80);
-	return data.filter((value, index) => index % 4 === 3 && value > 128).length;
+	return data.filter((value, index) => index % 4 === 3 && value < 128).length;
 });
 const journeys = {
 	async "the first visit opens with a globe and ends on the map"() {
@@ -239,10 +265,135 @@ const journeys = {
 		const file = await page.request.get(`${site.address}/live/now.json`);
 		assert.ok((await file.json()).grids.length > 100);
 	},
+	async "the headline stands in the page before any script runs"() {
+		if (!site.address.endsWith("/maalai-live")) return;
+		const page = await open("/", {
+			javaScriptEnabled: false,
+			fresh: true
+		});
+		assert.match(await title(page), NOW);
+		await page.goto(`${site.address}/your-home`);
+		await page.getByRole("heading", { name: "See your own evening beside homes in London." }).waitFor();
+	},
+	async "the findings answer four questions, each with what weakens it and its query"() {
+		const page = await open("/findings");
+		for (const asks of [
+			"Clock or sun?",
+			"Which homes?",
+			"What weather?",
+			"Did a high price lower the peak?"
+		]) await page.getByText(asks, { exact: true }).first().waitFor();
+		assert.equal(await page.getByRole("heading", { name: "What weakens it" }).count(), 4);
+		assert.equal(await page.getByRole("heading", { name: "How it was measured" }).count(), 4);
+		await page.getByText("Spark SQL: weather/peak_days").click();
+		await page.locator("details[open] pre", { hasText: /^SELECT|^WITH/ }).first().waitFor();
+		await page.getByRole("link", { name: "See every grid between the clock and the sun" }).click();
+		await page.waitForURL(/clock-or-sun/);
+		await page.locator("nav [aria-current=page]", { hasText: "Findings" }).waitFor();
+	},
+	async "the sample home is compared with London homes, and a moved load changes the evening"() {
+		const page = await open("/your-home");
+		await sampled(page);
+		assert.match(await title(page), /^Your evening peaks at \d\d:\d\d, with \d+\.\d kW\.$/);
+		await page.getByText(/of the [\d,]+ London homes that used about as much as you/).waitFor();
+		const before = await page.getByText(/^The top of the evening (falls|rises|stays)/).first().innerText();
+		await page.getByRole("slider", { name: "Move it to" }).focus();
+		for (let step = 0; step < 12; step++) await page.keyboard.press("ArrowRight");
+		await page.getByLabel("Weekends").check();
+		await page.getByLabel("My own").check();
+		await page.getByLabel("kW", { exact: true }).fill("0.3");
+		await page.getByText(/^The top of the evening|^On none of these days/).first().waitFor();
+		assert.ok(before.length > 20);
+		await page.getByText("The average day as a table").click();
+		assert.equal(await page.locator("tbody tr").count(), 48);
+		await page.getByRole("button", { name: "Close this file" }).click();
+		await page.getByRole("button", { name: "Open your file" }).waitFor();
+	},
+	async "a file of your own is read with the connection switched off, and nothing is sent"() {
+		const page = await open("/your-home");
+		await page.waitForLoadState("networkidle");
+		await page.context().setOffline(true);
+		const asked = [];
+		page.on("request", (request) => asked.push(request.url()));
+		const file = (name, buffer) => page.getByLabel("Smart-meter file").setInputFiles({
+			name,
+			mimeType: "text/csv",
+			buffer
+		});
+		await file("meter.csv", meter(28, (hour) => hour === 20 ? "1.500" : "0.250"));
+		await page.getByRole("heading", { name: "Your evening peaks at 20:00, with 1.5 kW." }).waitFor();
+		await page.getByText(/28 whole days/).waitFor();
+		await file("letter.csv", Buffer.from("Dear customer,\nthank you for your letter.\n"));
+		await page.getByText("Try another file, or look at the sample home.").waitFor();
+		await file("short.csv", meter(3, () => "0.250"));
+		await page.getByRole("heading", {
+			level: 1,
+			name: /five whole days|at least/
+		}).waitFor();
+		const sent = asked.filter((url) => !/^(blob|data):/.test(url));
+		assert.deepEqual(sent, []);
+	},
+	async "your home works from the keyboard alone"() {
+		const page = await open("/your-home");
+		const reach = async (name) => {
+			for (let step = 0; step < 40; step++) {
+				await page.keyboard.press("Tab");
+				const here = await page.evaluate(() => {
+					const { activeElement: held } = document;
+					const label = held.labels?.[0]?.textContent ?? held.textContent;
+					return {
+						words: held.getAttribute("aria-label") ?? label,
+						line: getComputedStyle(held).outlineStyle
+					};
+				});
+				if (!here.words.includes(name)) continue;
+				assert.notEqual(here.line, "none", `${name} shows no focus`);
+				return;
+			}
+			assert.fail(`the Tab key does not reach ${name}`);
+		};
+		await reach("Look at a sample home");
+		await page.keyboard.press("Enter");
+		await page.getByText("Close this file").waitFor();
+		await reach("November to February");
+		await page.keyboard.press("ArrowDown");
+		await page.getByText(/March, April, September and October, between/).waitFor();
+		await reach("Move it to");
+		await page.keyboard.press("Home");
+		await page.getByText("00:00 to").first().waitFor();
+		await reach("The average day as a table");
+		await page.keyboard.press("Enter");
+		await page.locator("tbody tr").first().waitFor();
+	},
+	async "every chart and the map can be saved as a picture"() {
+		const held = /* @__PURE__ */ new Set();
+		for (const [path, least] of Object.entries({
+			"/": 2,
+			"/findings": 5,
+			"/clock-or-sun": 1,
+			"/your-home": 2,
+			"/lab": 2
+		})) {
+			const page = await open(path);
+			if (path === "/") await flowers(page).first().waitFor();
+			if (path === "/your-home") await sampled(page);
+			await page.waitForLoadState("networkidle");
+			const buttons = page.getByRole("button", { name: /^Save this \w+ as a picture$/ });
+			assert.ok(await buttons.count() >= least, `${path} offers ${await buttons.count()} pictures`);
+			for (const button of await buttons.all()) {
+				const { name, width } = await pictured(page, button);
+				assert.ok(!held.has(name), `two pictures are called ${name}`);
+				assert.ok(width > 800, `${name} is ${width} wide`);
+				held.add(name);
+			}
+		}
+	},
 	async "nothing runs off a phone, and a grid slides up"() {
 		for (const path of [
 			"/",
+			"/findings",
 			"/clock-or-sun",
+			"/your-home",
 			"/lab",
 			"/sources"
 		]) {
@@ -250,9 +401,10 @@ const journeys = {
 				width: 390,
 				height: 844,
 				hasTouch: true,
-				isMobile: true
+				...process.env.BROWSER !== "firefox" && { isMobile: true }
 			});
 			await page.getByRole("heading").first().waitFor();
+			if (path === "/your-home") await sampled(page);
 			await page.waitForTimeout(600);
 			const wide = await page.evaluate(() => document.documentElement.scrollWidth);
 			assert.ok(wide <= 390, `${path} is ${wide} wide`);

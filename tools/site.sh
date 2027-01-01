@@ -7,5 +7,5 @@ for name in world.json countries.json status.json; do
   git show "FETCH_HEAD:$name" > "$readings/$name"
 done
 rm -rf site/live
-node tools/publish.mjs "$readings" site/live
+node tools/publish.mjs "$readings" site/live site
 rm -r "$readings"

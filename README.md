@@ -9,7 +9,8 @@ This repository collects electricity demand from public grid data around the wor
 - `collector/` holds one adapter per source. One broken source never stops the others.
 - `samples/` holds one recorded answer per source, which the tests read.
 - `sources/missing.yaml` says for every other country why it has no live feed here.
-- `site/` holds the pages of the public site as they were built, without readings. The workflow `pages` puts the newest readings beside them, publishes both, and then uses the published site as a visitor does. It also runs after every collection, so the page reads files of its own address that are never older than the last run. The pages and both programs in `tools/*.mjs` are built in the product's own repository.
+- `site/` holds the pages of the public site as they were built, without readings. The workflow `pages` puts the newest readings beside them, publishes both, and then uses the published site as a visitor does. It also runs after every collection, so the page reads files of its own address that are never older than the last run. The newest headline is written into the page at the same moment, so it stands there before any script runs. The pages and the programs in `tools/*.mjs` are built in the product's own repository.
+- `tools/journeys.mjs` uses the site as a visitor does, in Chrome, Firefox and WebKit. `tools/access.mjs` checks the rules of WCAG 2.2 that a machine can check, and `tools/listen.mjs` uses the site with the screen reader NVDA on Windows (workflow `listen`).
 - `docs/runbooks/source-broken.md` says what to do when a source stops. A daily workflow checks every source and fails, with a reason, when one has gone silent.
 - The [`data` branch](../../tree/data) holds the readings in monthly Parquet files, the raw answers beside them, `world.json` with the last 36 days on a 30-minute step, `countries.json` and `status.json`.
 - `sources/history.yaml` lists 16 sources of past years, and `tools/history.py` fetches them. A file that a site gives only to people is downloaded by hand and lies in `sources/by-hand`. The workflow `history` puts the result into the release [`grid-history`](../../releases/tag/grid-history).
@@ -53,6 +54,8 @@ Each source keeps its own licence and credit line, listed in `sources/grids.yaml
 - Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca
 - Grupo ICE, DOCSE, curva de demanda del SEN, CC BY-SA 4.0. Readings of Costa Rica taken from this repository must be shared under the same licence
 - XM, SiMEM, demanda real nacional
-- The homes behind the thread on the site: UK Power Networks, Low Carbon London, CC BY 4.0
+- The homes behind the thread, the findings and "Your home": UK Power Networks, Low Carbon London, CC BY 4.0
+- The sample home and the sizes of its loads: G. Hébrail and A. Bérard, Individual Household Electric Power Consumption, UCI Machine Learning Repository, CC BY 4.0
+- Weather behind the findings: Open-Meteo, CC BY 4.0
 - Yearly demand by country: Ember, CC BY 4.0, through Our World in Data
 - Places of countries: Natural Earth, public domain

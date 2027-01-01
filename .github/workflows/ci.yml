@@ -25,12 +25,24 @@ jobs:
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 git /repo --redact --no-banner
   site:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
       - run: tools/site.sh
-      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.63.0
+      - run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.63.0 axe-core@4.14.1
+      - if: matrix.browser != 'chromium'
+        run: npx playwright-core install --with-deps ${{ matrix.browser }}
       - name: Use the pages as a visitor does
         env:
-          BROWSER_CHANNEL: chrome
+          BROWSER: ${{ matrix.browser }}
+          BROWSER_CHANNEL: ${{ matrix.browser == 'chromium' && 'chrome' || '' }}
         run: node tools/journeys.mjs site
+      - if: matrix.browser == 'chromium'
+        name: Check the rules of WCAG 2.2 that a machine can check
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node tools/access.mjs site

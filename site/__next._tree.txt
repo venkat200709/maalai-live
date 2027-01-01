@@ -1,4 +1,4 @@
-:HL["/maalai-live/_next/static/chunks/404_4_j_jr9m1.css","style"]
+:HL["/maalai-live/_next/static/chunks/3e5c5x_z_-1p1.css","style"]
 :HC["/",""]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"olMQPq5gm-cFHPd5S4fly","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"p9ZF0_yqJkC7TPGP-9rep","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
