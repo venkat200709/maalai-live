@@ -66,6 +66,7 @@ sources:
     licence_url: https://registry.opendata.aws/ons-opendata-portal/
     credit: ONS, Dados Abertos, CC BY 4.0
     republish: true
+    remark: The licence is that of its open data portal. The interface that we read does not repeat it.
     terms_note: Each value is stamped with the end of its half hour. Half hours that have not happened yet are published as zero and are left out. The same answer holds the load without the solar estimate.
     proven: 2026-12-30
   npp:
@@ -117,6 +118,7 @@ sources:
     licence_url: https://www.smard.de/home/datennutzung
     credit: "Bundesnetzagentur | SMARD.de"
     republish: true
+    remark: We multiply its energy per quarter hour by four to get megawatts.
     terms_note: Energy per quarter hour is multiplied by four to give megawatts. Each file holds one week and grows, so only the newest copy is kept as raw data. Germany can arrive most of a day late.
     proven: 2026-12-31
   energinet:
@@ -128,6 +130,7 @@ sources:
     licence_url: https://www.energidataservice.dk/Conditions_for_use_of_Danish_public_sector_data-License_for_use_of_data_in_ED.pdf
     credit: "Source: Energinet (www.energidataservice.dk)"
     republish: true
+    remark: "We add up its production and its exchange, as its own page says to. On 30 December 2026 the sum was about 5% above the hourly load of Denmark at Energy-Charts."
     terms_note: The dataset's own page says that total load is the sum of production and exchange, so it is added up here. That came out about 5 percent above the hourly load Energy-Charts gives for the country on 30 December 2026.
     proven: 2026-12-31
   hydroquebec:
@@ -150,6 +153,7 @@ sources:
     licence_url: https://www.aeso.ca/legal/
     credit: "Copyright Alberta Electric System Operator, used for a non-commercial student project"
     republish: true
+    as_published: true
     terms_note: Material may be used and copied for non-commercial, personal or educational purposes when it is not modified and its copyright notice stays. Only the current value is offered, so a missed run cannot be filled. The report host refuses encrypted connections from here, so it is read over plain http.
     proven: 2026-12-31
   ieso:
@@ -162,6 +166,7 @@ sources:
     licence_url: https://www.ieso.ca/en/Terms-of-Use
     credit: "Copyright © 2004-2026 Independent Electricity System Operator, all rights reserved. This information is subject to the Terms of Use set out in the IESO's website (www.ieso.ca)"
     republish: true
+    as_published: true
     terms_note: The terms grant a licence to use and reproduce the content when the notice above goes with it. History is filled up to seven days back.
     proven: 2026-12-31
   aemo_wa:
@@ -198,6 +203,7 @@ sources:
     licence_url: https://www.adme.com.uy/datosabiertos.html
     credit: "ADME, Datos Abiertos"
     republish: true
+    remark: Its page names the law on open data and prints no terms of its own.
     terms_note: The page prepares a spreadsheet of the last 48 hours. The hourly one is read to keep the traffic small.
     proven: 2026-12-31
   emi:
@@ -212,6 +218,7 @@ sources:
     licence_url: https://www.ea.govt.nz/copyright-disclaimer-transparency/
     credit: Electricity Authority of New Zealand, CC BY 4.0
     republish: true
+    remark: We add up its grid points for each of the two islands.
     terms_note: One file a day, published 7 to 31 hours after the readings, so New Zealand is never live here. The files stay at fixed addresses and are large, so only their fingerprints are kept as raw data.
     proven: 2026-12-31
   ccei:
@@ -224,6 +231,7 @@ sources:
     licence_url: https://www.canada.ca/en/transparency/terms.html
     credit: "Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca"
     republish: true
+    as_published: true
     terms_note: The government gathers these numbers from each utility and offers this interface for reuse. The UTC times of Newfoundland and of Prince Edward Island are an hour early in winter, so their local times are read.
     proven: 2026-12-31
   ccei_hourly:
@@ -236,6 +244,7 @@ sources:
     licence_url: https://www.canada.ca/en/transparency/terms.html
     credit: "Canadian Centre for Energy Information, High-Frequency Electricity Data. This is a copy of the version available at https://energy-information.canada.ca"
     republish: true
+    as_published: true
     terms_note: The same service as ccei, for the area that reports by the hour. Some hours are missing at the source.
     proven: 2026-12-31
   cence:
@@ -248,6 +257,7 @@ sources:
     licence_url: https://www.grupoice.com/wps/portal/ICE/Transparencia/datos-abiertos/da-estadisticas
     credit: "Grupo ICE, DOCSE, curva de demanda del SEN, CC BY-SA 4.0"
     republish: true
+    remark: Its open data page writes CC BY 4.0 and links to CC BY-SA 4.0. We keep to the stricter one.
     terms_note: The open data page of ICE lists this curve and links to CC BY-SA 4.0, while the data page itself still carries a general line that all rights are reserved. Readings of Costa Rica taken from here must be shared under the same licence. Live values are replaced by reviewed ones one to two days later.
     proven: 2026-12-31
   simem:

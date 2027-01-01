@@ -95,13 +95,15 @@ def test_yearly_sums_belong_to_known_grids_and_fit_their_country() -> None:
 
 def test_the_status_tells_since_when_and_how_long_nobody_looked(tmp_path: Path) -> None:
     store = Store(tmp_path)
-    assert status(store, ["eia"], NOW)["longest_silence"] is None
+    unseen = status(store, ["eia"], NOW)
+    assert (unseen["longest_silence"], unseen["silences"], unseen["silent_hours"]) == (None, 0, 0)
     visits = [NOW - timedelta(minutes=minutes) for minutes in (400, 385, 50, 35)]
     store.runs.merge([visit("eia", at) for at in visits] + [visit("smard", visits[2])], NOW)
     report = status(store, ["eia", "smard"], NOW)
     assert report["first_visit"] == report["sources"]["eia"]["first_visit"] == iso(visits[0])
     assert report["sources"]["smard"]["first_visit"] == iso(visits[2])
     assert report["longest_silence"] == {"from": iso(visits[1]), "until": iso(visits[2])}
+    assert (report["silences"], report["silent_hours"]) == (1, 5.6)
 
 
 def test_every_place_without_a_public_feed_says_why(tmp_path: Path) -> None:

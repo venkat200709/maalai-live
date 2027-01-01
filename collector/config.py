@@ -31,6 +31,8 @@ class Source:
     averaged_minutes: int = 0
     ask_minutes: int = 0
     late_hours: int = 0
+    as_published: bool = False
+    remark: str = ""
 
 
 @dataclass(frozen=True)
