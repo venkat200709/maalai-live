@@ -4,6 +4,9 @@
 
 Added
 
+- `world.json` and `now.json` carry `watched_from` and, for each grid, `live_then`: for each half hour since then one sign that says how many half hours old the newest reading was that had arrived (0 to 9, then a to z), or a dash when the grid was out of date. `now.json` also gives the share of half hours in which a grid was live.
+- `now.json` counts in `kept` how often the highest demand of the day fell in the evening over 28 days, and how many evenings climbed and did not come down again.
+- A year of a grid counts from nine tenths of its hours, before 97%. This adds Cyprus to `sources/yearly.csv`.
 - `status.json` counts the silences of more than an hour and their hours.
 - A source can carry `as_published`: each half hour then holds its last published value instead of a mean. Set for Alberta, Ontario and the Canadian centre, whose terms speak of copies. `remark` tells visitors what else we do to its numbers, or what its licence page leaves open.
 - `now.json` holds `kept`: how often a live peak came too early in the last weeks, and what share still held half an hour to three hours later.

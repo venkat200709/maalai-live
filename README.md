@@ -5,7 +5,7 @@
 This repository collects electricity demand from public grid data around the world, about every 15 minutes, and keeps its history. It is the public half of Maalai, a student project on what drives the evening electricity peak.
 
 - `sources/grids.yaml` records every grid: where its number comes from, what "demand" includes there, and its licence.
-- `sources/countries.csv` lists every country and inhabited territory with its newest yearly demand and the grids collected there. `tools/countries.py` rebuilds it. `sources/yearly.csv` holds what each grid metered in its newest whole year, which gives the share of a country that is read here. `tools/yearly.py` rebuilds that one.
+- `sources/countries.csv` lists every country and inhabited territory with its newest yearly demand and the grids collected there. `tools/countries.py` rebuilds it. `sources/yearly.csv` holds what each grid metered in the newest year of which at least nine tenths are held, which gives the share of a country that is read here. `tools/yearly.py` rebuilds that one.
 - `collector/` holds one adapter per source. One broken source never stops the others.
 - `samples/` holds one recorded answer per source, which the tests read.
 - `sources/missing.yaml` says for every other country why it has no live feed here.

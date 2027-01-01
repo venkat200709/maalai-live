@@ -24,9 +24,9 @@ function fromSunset(lat, lon, time) {
 	return wrap((angle - Math.acos(c) / R) / 15 + 12, 24) - 12;
 }
 // ../packages/live/src/definitions.ts
-const MINUTE$1 = 6e4;
-const HOUR = 60 * MINUTE$1;
-const DAY$1 = 24 * HOUR;
+const MINUTE$3 = 6e4;
+const HOUR = 60 * MINUTE$3;
+const DAY$2 = 24 * HOUR;
 const WINDOW = {
 	opens: -2,
 	closes: 6
@@ -36,7 +36,6 @@ const EVENING = {
 	to: 4
 };
 const CLOSE = .97;
-const COVERED = .8;
 const clocks = /* @__PURE__ */ new Map();
 function clockOf(zone) {
 	const known = clocks.get(zone);
@@ -58,27 +57,27 @@ function clockOf(zone) {
 }
 const isoDate = (local) => new Date(local).toISOString().slice(0, 10);
 function exactOffset(format, time) {
-	const minute = Math.floor(time / MINUTE$1) * MINUTE$1;
+	const minute = Math.floor(time / MINUTE$3) * MINUTE$3;
 	const { year = 0, month = 1, day = 1, hour = 0, minute: past = 0 } = Object.fromEntries(format.formatToParts(minute).map(({ type, value }) => [type, Number(value)]));
 	return Date.UTC(year, month - 1, day, hour, past) - minute;
 }
 function localTime(time, zone) {
 	const { format, days } = clockOf(zone);
-	const day = Math.floor(time / DAY$1);
+	const day = Math.floor(time / DAY$2);
 	let steady = days.get(day);
 	if (steady === void 0) {
-		const first = exactOffset(format, day * DAY$1);
-		steady = first === exactOffset(format, (day + 1) * DAY$1) ? first : null;
+		const first = exactOffset(format, day * DAY$2);
+		steady = first === exactOffset(format, (day + 1) * DAY$2) ? first : null;
 		days.set(day, steady);
 	}
 	return time + (steady ?? exactOffset(format, time));
 }
 function localParts(time, zone) {
 	const local = localTime(time, zone);
-	const past = local - Math.floor(local / DAY$1) * DAY$1;
+	const past = local - Math.floor(local / DAY$2) * DAY$2;
 	return {
 		date: isoDate(local),
-		hours: Math.floor(past / MINUTE$1) / 60
+		hours: Math.floor(past / MINUTE$3) / 60
 	};
 }
 function median(values) {
@@ -92,7 +91,7 @@ function eveningDate(grid, time) {
 	return localParts(time - (fromSunset(grid.lat, grid.lon, time) ?? 0) * HOUR, grid.time_zone).date;
 }
 function evenings(grid, start, step, every = step) {
-	const dayOf = (time) => Math.floor(localTime(time, grid.time_zone) / DAY$1);
+	const dayOf = (time) => Math.floor(localTime(time, grid.time_zone) / DAY$2);
 	const days = /* @__PURE__ */ new Map();
 	const windows = /* @__PURE__ */ new Map();
 	grid.series.forEach((value, slot) => {
@@ -110,18 +109,18 @@ function evenings(grid, start, step, every = step) {
 			value
 		});
 	});
-	const daySlots = DAY$1 / every;
+	const daySlots = DAY$2 / every;
 	const windowSlots = (WINDOW.closes - WINDOW.opens) * HOUR / every;
 	const found = [];
 	for (const [number, window] of windows) {
 		const day = days.get(number) ?? [];
-		if (day.length < COVERED * daySlots || window.length < COVERED * windowSlots) continue;
+		if (day.length < .8 * daySlots || window.length < .8 * windowSlots) continue;
 		const highest = (items) => items.reduce((best, item) => item.value > best.value ? item : best);
 		const climbed = window.filter((item, index) => index > 0 && item.value > (window[index - 1]?.value ?? item.value));
 		const peak = highest(window).value;
 		const top = climbed.length > 0 ? highest(climbed) : null;
 		found.push({
-			date: isoDate(number * DAY$1),
+			date: isoDate(number * DAY$2),
 			low: Math.min(...day),
 			peak,
 			peakAt: top && top.value >= .97 * peak ? top.time : null
@@ -134,7 +133,7 @@ function clockFrom(noon, hours) {
 }
 function usual(grid, past, tonight) {
 	const rest = new Set(grid.rest);
-	const oldest = (/* @__PURE__ */ new Date(Date.parse(tonight) - 28 * DAY$1)).toISOString().slice(0, 10);
+	const oldest = (/* @__PURE__ */ new Date(Date.parse(tonight) - 28 * DAY$2)).toISOString().slice(0, 10);
 	const alike = past.filter(({ date }) => date < tonight && date >= oldest && rest.has(date) === rest.has(tonight));
 	if (alike.length < 3) return null;
 	const tops = alike.flatMap(({ peakAt }) => peakAt === null ? [] : [clockFrom(18, localParts(peakAt, grid.time_zone).hours)]);
@@ -147,20 +146,22 @@ function usual(grid, past, tonight) {
 }
 const learned = /* @__PURE__ */ new WeakMap();
 function averagedOver({ sources }, { averaged_minutes, source }) {
-	return (averaged_minutes ?? sources[source]?.averaged_minutes ?? 0) * MINUTE$1;
+	return (averaged_minutes ?? sources[source]?.averaged_minutes ?? 0) * MINUTE$3;
+}
+function paceOf(world, grid) {
+	const step = world.step_minutes * MINUTE$3;
+	const interval = (world.sources[grid.source]?.interval_minutes ?? 0) * MINUTE$3;
+	return averagedOver(world, grid) >= step ? step : Math.max(step, interval);
 }
 function usualEvening(world, grid, tonight) {
 	const given = grid.usual?.[tonight];
 	if (given !== void 0) return given;
-	const step = world.step_minutes * MINUTE$1;
-	const interval = (world.sources[grid.source]?.interval_minutes ?? 0) * MINUTE$1;
-	const every = averagedOver(world, grid) >= step ? step : Math.max(step, interval);
 	const held = learned.get(grid) ?? {
-		past: evenings(grid, Date.parse(world.start), step, every),
+		past: evenings(grid, Date.parse(world.start), world.step_minutes * MINUTE$3, paceOf(world, grid)),
 		usual: /* @__PURE__ */ new Map()
 	};
 	learned.set(grid, held);
-	const oldest = (/* @__PURE__ */ new Date(Date.parse(tonight) - 28 * DAY$1)).toISOString().slice(0, 10);
+	const oldest = (/* @__PURE__ */ new Date(Date.parse(tonight) - 28 * DAY$2)).toISOString().slice(0, 10);
 	const recent = held.past.filter(({ date }) => date >= oldest && date < tonight);
 	const found = held.usual.get(tonight) ?? (recent.length < 14 ? null : usual(grid, recent, tonight));
 	held.usual.set(tonight, found);
@@ -188,6 +189,10 @@ function wasEveningPeak(evening, index) {
 	if (then === void 0) return false;
 	return then >= .97 * Math.max(...evening) && climbedTo(then, evening.slice(0, index + 1));
 }
+function cameDown(evening) {
+	const top = Math.max(...evening);
+	return Math.min(...evening.slice(evening.lastIndexOf(top))) < CLOSE * top;
+}
 function windowAround(grid, start, step, at) {
 	const hours = fromSunset(grid.lat, grid.lon, at);
 	if (hours === null || !inWindow(hours)) return {
@@ -212,18 +217,19 @@ function phaseOf(hours, peak, settled, evening, index) {
 	if (peak) return "peak";
 	const highest = Math.max(...evening);
 	if (settled && !evening.some((_, slot) => wasEveningPeak(evening, slot))) return "level";
+	if (settled && !cameDown(evening)) return "high";
 	return evening.slice(0, index + 1).includes(highest) && evening[index] !== highest ? "below" : "climbing";
 }
 function judged(world, grid, now, newest, past = false) {
 	const source = world.sources[grid.source];
-	const step = world.step_minutes * MINUTE$1;
-	const interval = (source?.interval_minutes ?? 0) * MINUTE$1;
+	const step = world.step_minutes * MINUTE$3;
+	const interval = (source?.interval_minutes ?? 0) * MINUTE$3;
 	const averaged = averagedOver(world, grid);
 	const until = newest && newest.at + averaged;
 	const hours = fromSunset(grid.lat, grid.lon, now);
 	const normal = usualEvening(world, grid, eveningDate(grid, newest?.at ?? now));
 	const lasts = newest && newest.at + Math.max(step, averaged || interval);
-	const outOfDate = until === null || lasts === null ? true : past ? now >= lasts : now - until > 3 * Math.max(interval, 15 * MINUTE$1);
+	const outOfDate = until === null || lasts === null ? true : past ? now >= lasts : now - until > 3 * Math.max(interval, 15 * MINUTE$3);
 	const then = newest && fromSunset(grid.lat, grid.lon, newest.at);
 	const { soFar, later, over } = newest ? windowAround(grid, Date.parse(world.start), step, newest.at) : {
 		soFar: [],
@@ -236,7 +242,7 @@ function judged(world, grid, now, newest, past = false) {
 	const expected = normal?.peakClock == null ? null : normal.peak;
 	const fresh = !outOfDate && normal !== null && hours !== null && inWindow(hours);
 	const settled = past && over;
-	const peak = fresh && (settled || atEveningPeak(tonight, then, expected)) && (!past || then !== null && inWindow(then) && wasEveningPeak(evening, index));
+	const peak = fresh && (settled ? cameDown(evening) : atEveningPeak(tonight, then, expected)) && (!past || then !== null && inWindow(then) && wasEveningPeak(evening, index));
 	return {
 		grid,
 		hours,
@@ -255,36 +261,134 @@ function judged(world, grid, now, newest, past = false) {
 		phase: phaseOf(hours, peak, settled, evening, index),
 		evening: hours !== null && hours >= EVENING.from && hours <= EVENING.to,
 		outOfDate,
-		learning: normal === null
+		learning: normal === null,
+		visitor: null
+	};
+}
+function visitorOf(world, grid, moment) {
+	const step = world.step_minutes * MINUTE$3;
+	const told = grid.live_then?.[Math.floor((moment - Date.parse(world.watched_from ?? "")) / step)];
+	if (told === void 0) return null;
+	const slot = Math.floor((moment - Date.parse(world.start)) / step) - Number.parseInt(told, 36);
+	const megawatts = grid.series[slot];
+	if (megawatts == null) return {
+		live: false,
+		peak: false
+	};
+	return {
+		live: true,
+		peak: judged(world, grid, moment, {
+			at: Date.parse(world.start) + slot * step,
+			megawatts
+		}).peak
 	};
 }
 function stateAt(world, grid, moment) {
 	const start = Date.parse(world.start);
-	const step = world.step_minutes * MINUTE$1;
+	const step = world.step_minutes * MINUTE$3;
 	const length = Math.max(step, averagedOver(world, grid));
 	const last = Math.floor((moment - start) / step);
 	const back = grid.series.slice(0, last + 1).findLastIndex((value) => value !== null);
 	const megawatts = grid.series[back];
 	if (megawatts == null) return judged(world, grid, moment, null, true);
-	return judged(world, grid, moment, {
-		at: Math.floor((start + back * step) / length) * length,
-		megawatts
-	}, true);
+	return {
+		...judged(world, grid, moment, {
+			at: Math.floor((start + back * step) / length) * length,
+			megawatts
+		}, true),
+		visitor: visitorOf(world, grid, moment)
+	};
+}
+// ../packages/live/src/film.ts
+const MINUTE$2 = 6e4;
+const DAY$1 = 24 * (60 * MINUTE$2);
+const WHOLE = .95;
+const SOON = 2;
+function daysOf(world, grid) {
+	const start = Date.parse(world.start);
+	const step = world.step_minutes * MINUTE$2;
+	const days = /* @__PURE__ */ new Map();
+	grid.series.forEach((value, slot) => {
+		if (value === null) return;
+		const time = start + slot * step;
+		const { date, hours } = localParts(time, grid.time_zone);
+		days.set(date, days.get(date) ?? []);
+		days.get(date)?.push({
+			value,
+			time,
+			clock: hours
+		});
+	});
+	return [...days].flatMap(([date, day]) => {
+		if (day.length < WHOLE * DAY$1 / paceOf(world, grid)) return [];
+		const top = day.reduce((best, one) => one.value > best.value ? one : best);
+		const hours = fromSunset(grid.lat, grid.lon, top.time + step / 2);
+		const evening = hours !== null && inWindow(hours) && eveningDate(grid, top.time) === date;
+		return [{
+			date,
+			clock: top.clock,
+			evening,
+			soon: evening && hours >= 0 && hours <= SOON
+		}];
+	});
+}
+// ../packages/live/src/record.ts
+const MINUTE$1 = 6e4;
+const HOLDS = 6;
+const share = (part, all) => all > 0 ? Math.round(100 * part / all) / 100 : 0;
+const liveShare = ({ live_then = "" }) => live_then.length > 0 ? live_then.replaceAll("-", "").length / live_then.length : 0;
+function month(world) {
+	const counts = /* @__PURE__ */ new Map();
+	for (const { date, evening } of world.grids.flatMap((grid) => daysOf(world, grid))) {
+		const day = counts.get(date) ?? {
+			date,
+			whole: 0,
+			evening: 0
+		};
+		counts.set(date, {
+			date,
+			whole: day.whole + 1,
+			evening: day.evening + Number(evening)
+		});
+	}
+	const days = [...counts.values()].filter(({ whole }) => 2 * whole > world.grids.length).sort((a, b) => a.date.localeCompare(b.date)).slice(-28);
+	const ranked = days.map(({ date, whole, evening }) => ({
+		date,
+		share: share(evening, whole)
+	})).sort((a, b) => a.share - b.share);
+	const [lowest, highest, last] = [
+		ranked[0],
+		ranked.at(-1),
+		days.at(-1)
+	];
+	if (!lowest || !highest || !last) return null;
+	const sum = (key) => days.reduce((total, day) => total + day[key], 0);
+	return {
+		days: days.length,
+		whole: sum("whole"),
+		evening: sum("evening"),
+		until: last.date,
+		lowest,
+		highest
+	};
 }
 function record(world) {
 	const start = Date.parse(world.start);
 	const step = world.step_minutes * MINUTE$1;
-	const kept = {
-		days: 0,
-		seen: 0,
-		early: 0,
-		holds: []
-	};
-	const still = Array.from({ length: 6 }, () => ({
+	let [seen, early, stays] = [
+		0,
+		0,
+		0
+	];
+	const still = Array.from({ length: HOLDS }, () => ({
 		same: 0,
 		all: 0
 	}));
 	const dates = /* @__PURE__ */ new Set();
+	const evenings = {
+		peak: /* @__PURE__ */ new Set(),
+		high: /* @__PURE__ */ new Set()
+	};
 	for (const grid of world.grids) {
 		const length = Math.max(step, averagedOver(world, grid));
 		const peaks = grid.series.map((megawatts, slot) => {
@@ -292,6 +396,8 @@ function record(world) {
 			const time = start + slot * step;
 			const hours = fromSunset(grid.lat, grid.lon, time);
 			if (hours === null || !inWindow(hours)) return false;
+			const { settled, phase, learning } = stateAt(world, grid, time);
+			if (settled && !learning && (phase === "peak" || phase === "high")) evenings[phase].add(`${grid.id} ${eveningDate(grid, time)}`);
 			const at = Math.floor(time / length) * length;
 			return judged(world, grid, at + length, {
 				at,
@@ -308,18 +414,26 @@ function record(world) {
 				count.all += 1;
 				count.same += Number(later);
 			});
-			const { settled, megawatts, top } = stateAt(world, grid, time);
+			const { settled, megawatts, top, phase } = stateAt(world, grid, time);
 			if (!settled) return;
 			dates.add(eveningDate(grid, time));
-			kept.seen += 1;
-			kept.early += Number((megawatts ?? 0) < .97 * (top ?? 0) && top !== null);
+			const rose = top !== null && (megawatts ?? 0) < .97 * top;
+			seen += 1;
+			early += Number(rose);
+			stays += Number(!rose && phase === "high");
 		});
 	}
-	const share = (part, all) => all > 0 ? Math.round(100 * part / all) / 100 : 0;
+	const holds = still.map(({ same, all }) => share(same, all));
 	return {
-		...kept,
+		since: world.watched_from ?? null,
 		days: dates.size,
-		holds: still.map(({ same, all }) => share(same, all))
+		seen,
+		early,
+		stays,
+		peaks: evenings.peak.size,
+		high: evenings.high.size,
+		holds,
+		month: month(world)
 	};
 }
 // ../packages/live/src/files.ts
@@ -338,12 +452,17 @@ function recent(world) {
 	const length = Math.max(0, ...world.grids.map(({ series }) => series.length));
 	const skipped = Math.max(0, length - 3 * DAY / step);
 	const first = start + skipped * step;
+	const watched = Date.parse(world.watched_from ?? "");
+	const unseen = Math.max(0, (first - watched) / step) || 0;
 	return {
 		...world,
 		start: new Date(first).toISOString(),
+		watched_from: watched ? new Date(watched + unseen * step).toISOString() : null,
 		grids: world.grids.map((grid) => ({
 			...grid,
 			rest: [],
+			live_then: grid.live_then?.slice(unseen),
+			live_share: liveShare(grid),
 			series: grid.series.slice(skipped),
 			usual: usualSince(world, grid, first)
 		}))

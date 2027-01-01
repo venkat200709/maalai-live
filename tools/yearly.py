@@ -6,7 +6,7 @@ import pandas as pd
 
 from collector.config import load
 
-WHOLE = 0.97
+WHOLE = 0.9
 HOURS = 8766
 
 

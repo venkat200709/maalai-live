@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from collector.config import Country, load, load_countries, load_yearly
-from collector.export import coverage, is_live, iso, status
+from collector.export import coverage, is_live, iso, status, world
 from collector.store import Row, Store
 
 SOURCES, GRIDS = load()
@@ -54,6 +54,17 @@ def test_a_grid_is_live_for_three_intervals_after_its_average_ends() -> None:
     assert not is_live(norway, source, NOW - timedelta(hours=3, minutes=16), NOW)
     assert is_live(pjm, SOURCES["eia"], NOW - timedelta(hours=4), NOW)
     assert not is_live(pjm, SOURCES["eia"], None, NOW)
+
+
+def test_a_grid_was_live_only_while_a_fresh_reading_had_arrived(tmp_path: Path) -> None:
+    store = Store(tmp_path)
+    slot = timedelta(minutes=30)
+    late = reading("us-pjm", NOW - 6 * slot, 90000) | {"received_at": NOW - 2 * slot - timedelta(minutes=1)}
+    store.runs.merge([visit("eia", NOW - 5 * slot - timedelta(minutes=10))], NOW)
+    store.readings.merge([late], NOW)
+    found = world(store, SOURCES, {"us-pjm": GRIDS["us-pjm"], "it": GRIDS["it"]}, NOW + 4 * slot)
+    assert found["watched_from"] == iso(NOW - 5 * slot)
+    assert [grid["live_then"] for grid in found["grids"]] == ["---45678--", "----------"]
 
 
 def test_coverage_counts_what_a_grid_metered_in_a_whole_year_or_else_its_mean(tmp_path: Path) -> None:
