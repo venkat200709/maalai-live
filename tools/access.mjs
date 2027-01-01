@@ -153,11 +153,16 @@ async function walk(size) {
 		const page = await context.newPage();
 		await page.goto(`${site.address}${path}`);
 		await prepare(page);
+		await page.waitForTimeout(400);
 		const unseen = /* @__PURE__ */ new Set();
 		let stops = 0;
 		for (; stops < 90; stops++) {
 			await page.keyboard.press("Tab");
-			const at = await page.evaluate(hidden);
+			let at = await page.evaluate(hidden);
+			if (at && !at.seen) {
+				await page.waitForTimeout(250);
+				at = await page.evaluate(hidden);
+			}
 			if (!at) break;
 			if (!at.seen) unseen.add(at.name);
 		}

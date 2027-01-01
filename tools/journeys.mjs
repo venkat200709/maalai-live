@@ -315,7 +315,8 @@ const journeys = {
 	async "a file of your own is read with the connection switched off, and nothing is sent"() {
 		const page = await open("/your-home");
 		await page.waitForLoadState("networkidle");
-		await page.context().setOffline(true);
+		if (process.env.BROWSER === "webkit") await page.context().route("**", (route) => route.abort());
+		else await page.context().setOffline(true);
 		const asked = [];
 		page.on("request", (request) => asked.push(request.url()));
 		const file = (name, buffer) => page.getByLabel("Smart-meter file").setInputFiles({

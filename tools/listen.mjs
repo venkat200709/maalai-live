@@ -90,6 +90,7 @@ const walks = {
 		await until(/The same grids as a table/, "button before", go.moveToPreviousButton, 8);
 		await hear("Enter", "Enter");
 		await until(/table/i, "next table", go.moveToNextTable, 3);
+		await until(/column 1/i, "down", go.moveToNext, 6);
 		const rows = await hear("next row", go.moveToNextRow, 4);
 		assert.match(rows, /row 2/i);
 		assert.match(await hear("next column", go.moveToNextColumn, 3), /From sunset at that moment|Demand/);
@@ -111,9 +112,7 @@ const walks = {
 		await hear("Enter", "Enter");
 		await page.getByText("Close this file").waitFor();
 		await page.waitForTimeout(1500);
-		const log = (await nvda.spokenPhraseLog()).slice(-8).join("\n");
-		note(`after Enter: ${log.replaceAll("\n", " | ")}`);
-		assert.match(log, /Your evening peaks at/);
+		assert.match(await hear("focus is at", go.reportCurrentFocus), /Your evening peaks at/);
 		await until(/Move it to/, "Tab", "Tab", 14);
 		const before = (await nvda.spokenPhraseLog()).length;
 		await hear("arrow", "ArrowRight", 2);
