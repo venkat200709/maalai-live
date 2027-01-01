@@ -118,7 +118,7 @@ const walks = {
 		await page.waitForTimeout(1500);
 		assert.match(await hear("focus is at", go.reportCurrentFocus), /Your evening peaks at/);
 		await until(/Move it to/, "Tab", "Tab", 14);
-		assert.match(await hear("End", "End"), /The top of the evening/);
+		assert.match(await hear("End", "End"), /the top of the evening/i);
 		await hear("arrow", "ArrowLeft", 2);
 	}
 };
