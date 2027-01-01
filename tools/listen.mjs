@@ -118,12 +118,8 @@ const walks = {
 		await page.waitForTimeout(1500);
 		assert.match(await hear("focus is at", go.reportCurrentFocus), /Your evening peaks at/);
 		await until(/Move it to/, "Tab", "Tab", 14);
-		const before = (await nvda.spokenPhraseLog()).length;
-		await hear("arrow", "ArrowRight", 2);
-		await page.waitForTimeout(2500);
-		const after = (await nvda.spokenPhraseLog()).slice(before).join(" | ");
-		note(`after the slider: ${after}`);
-		assert.match(after, /The top of the evening/);
+		assert.match(await hear("End", "End"), /The top of the evening/);
+		await hear("arrow", "ArrowLeft", 2);
 	}
 };
 let failed = 0;
