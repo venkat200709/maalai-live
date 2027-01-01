@@ -4,6 +4,7 @@
 
 Fixed
 
+- The workflow `pages` always publishes the pages of the newest `main`. A collection that had started before a merge published the older pages again a few seconds after the new ones. The journeys now wait until the published page is the newest one.
 - A corrected reading keeps the time of its first arrival. Before, the correction overwrote it, and a grid whose source corrects its numbers looked as if it had been out of date. `tools/arrivals.py` mends what was stored before from older snapshots of the `data` branch: start `collect` by hand with `arrivals`.
 - A yearly figure of zero, as Ember gives for Niue, is no longer taken for a missing one.
 
