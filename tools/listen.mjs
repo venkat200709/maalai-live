@@ -54,9 +54,14 @@ const context = await browser.newContext({
 	reducedMotion: "reduce"
 });
 const heard = [];
+const began = Date.now();
+const note = (line) => {
+	heard.push(line);
+	console.log(`${((Date.now() - began) / 1e3).toFixed(0).padStart(4)} s  ${line}`);
+};
 const page = await context.newPage();
 async function open(path) {
-	heard.push("", `== ${path}`);
+	note(`== ${path}`);
 	await page.goto(`${site.address}${path}`, { waitUntil: "networkidle" });
 	await navigateNVDAtoWebContent({
 		nvda,
@@ -69,7 +74,7 @@ async function hear(what, command, times = 1) {
 	const from = heard.length;
 	for (let time = 0; time < times; time++) {
 		await (typeof command === "string" ? nvda.press(command) : nvda.perform(command));
-		heard.push(`${what}: ${await nvda.lastSpokenPhrase()}`);
+		note(`${what}: ${await nvda.lastSpokenPhrase()}`);
 	}
 	return heard.slice(from).join("\n");
 }
@@ -81,7 +86,8 @@ const walks = {
 	async "the map has an equal table that is read row by row"() {
 		await open("/");
 		assert.match(await hear("next heading", go.moveToNextHeading), /heading/i);
-		await until(/The same grids as a table/, "next button", go.moveToNextButton, 170);
+		await hear("end of the page", "Control+End");
+		await until(/The same grids as a table/, "button before", go.moveToPreviousButton, 8);
 		await hear("Enter", "Enter");
 		await until(/table/i, "next table", go.moveToNextTable, 3);
 		const rows = await hear("next row", go.moveToNextRow, 4);
@@ -106,20 +112,20 @@ const walks = {
 		await page.getByText("Close this file").waitFor();
 		await page.waitForTimeout(1500);
 		const log = (await nvda.spokenPhraseLog()).slice(-8).join("\n");
-		heard.push(`after Enter: ${log.replaceAll("\n", " | ")}`);
+		note(`after Enter: ${log.replaceAll("\n", " | ")}`);
 		assert.match(log, /Your evening peaks at/);
 		await until(/Move it to/, "Tab", "Tab", 14);
 		const before = (await nvda.spokenPhraseLog()).length;
 		await hear("arrow", "ArrowRight", 2);
 		await page.waitForTimeout(2500);
 		const after = (await nvda.spokenPhraseLog()).slice(before).join(" | ");
-		heard.push(`after the slider: ${after}`);
+		note(`after the slider: ${after}`);
 		assert.match(after, /The top of the evening/);
 	}
 };
 let failed = 0;
 await nvda.start({ capture: true });
-heard.push("NVDA with Google Chrome on Windows");
+note("NVDA with Google Chrome on Windows");
 for (const [name, walk] of Object.entries(walks)) try {
 	await walk();
 	console.log(`passed  ${name}`);

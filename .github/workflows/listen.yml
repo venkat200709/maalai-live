@@ -22,6 +22,5 @@ jobs:
       - run: npx @guidepup/setup setup --ci
       - run: npx @guidepup/setup install nvda
       - name: Use the pages with a screen reader
+        timeout-minutes: 12
         run: node tools/listen.mjs site heard.txt
-      - if: always()
-        run: cat heard.txt

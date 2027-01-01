@@ -32,3 +32,4 @@ async function answer({ file, choices, zone }: Asked): Promise<Told> {
 
 self.onmessage = async ({ data }: MessageEvent<Asked>) =>
   self.postMessage({ ...(await answer(data)), number: data.number });
+self.postMessage({ number: 0 });

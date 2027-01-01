@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { extname, join } from "node:path";
@@ -53,6 +54,7 @@ const site = given?.startsWith("http") ? {
 const { origin } = new URL(site.address);
 const browser = await kind.launch({ channel: process.env.BROWSER_CHANNEL || void 0 });
 const problems = [];
+const walking = new AsyncLocalStorage();
 const NOW = /^(Of the grids we read, it is|It is not|The newest readings|The evening peak was last|No grid)/;
 const THEN = /^(Of the grids we read, it was|It was not|The evening peak was in)/;
 async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...rest } = {}) {
@@ -66,6 +68,7 @@ async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...
 	});
 	if (!fresh) await context.addInitScript(() => localStorage.setItem("maalai-visited", "yes"));
 	const page = await context.newPage();
+	walking.getStore().page = page;
 	page.on("pageerror", (error) => problems.push(`${path}: ${error.message}`));
 	page.on("request", (request) => {
 		const url = new URL(request.url());
@@ -425,12 +428,15 @@ const queue = [...chosen];
 const walk = async () => {
 	for (let next = queue.shift(); next; next = queue.shift()) {
 		const [name, journey] = next;
+		const here = {};
 		try {
-			await journey();
+			await walking.run(here, journey);
 			console.log(`passed  ${name}`);
 		} catch (error) {
 			failed += 1;
 			console.log(`FAILED  ${name}\n        ${error.message.split("\n").slice(0, 6).join("\n        ")}`);
+			const shown = await here.page?.locator("body").innerText({ timeout: 2e3 }).catch(() => "");
+			if (shown) console.log(`        shows: ${shown.replace(/\s+/g, " ").slice(0, 500)}`);
 		}
 	}
 };
