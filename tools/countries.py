@@ -23,7 +23,7 @@ def yearly(path: Path) -> dict[str, tuple[float, int]]:
     with path.open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):
             code = "XKX" if row["country"] == KOSOVO else row["iso_code"]
-            if code and float(row["electricity_demand"] or 0) > 0:
+            if code and row["electricity_demand"]:
                 newest[code] = (float(row["electricity_demand"]), int(row["year"]))
     return newest
 

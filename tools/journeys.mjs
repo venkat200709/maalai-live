@@ -133,6 +133,16 @@ const journeys = {
 		assert.ok(lasted > 12e3 && lasted < 26e3, `the day took ${lasted} ms`);
 		assert.match(await title(page), NOW);
 	},
+	async "with no pink flower the line under the headline starts the replay"() {
+		const context = await browser.newContext();
+		await context.addInitScript(() => localStorage.setItem("maalai-visited", "yes"));
+		const page = await context.newPage();
+		await page.clock.install({ time: Date.now() + 18e6 });
+		await page.goto(site.address);
+		await page.getByRole("button", { name: "See it go round the world" }).click();
+		await page.getByText("Replay of").waitFor();
+		assert.match(await title(page), THEN);
+	},
 	async "a moment of the past has its own link"() {
 		const page = await open();
 		await flowers(page).first().waitFor();

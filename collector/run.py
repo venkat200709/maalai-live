@@ -69,8 +69,9 @@ def settle(
 ) -> tuple[list[Row], int]:
     earliest = min(moment for _, moment in found) - RECHECK
     held = {(row["grid"], row["measured_at"]): row for row in store.readings.since(earliest)}
+    arrived = {key: row["received_at"] for key, row in held.items() if row["flag"] == "ok"}
     changed = {
-        key: row
+        key: row | {"received_at": arrived.get(key, row["received_at"])}
         for key, row in found.items()
         if key not in held or held[key]["megawatts"] != row["megawatts"]
     }

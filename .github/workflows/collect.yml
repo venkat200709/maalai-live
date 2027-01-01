@@ -7,6 +7,10 @@ on:
       days:
         description: Fill this many past days
         default: ""
+      arrivals:
+        description: Give corrected readings the time of their first arrival back, from older snapshots
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: write
@@ -29,6 +33,11 @@ jobs:
           git fetch --depth 1 origin data
           git worktree add --detach data FETCH_HEAD
           echo "BASE=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+      - name: Look up first arrivals
+        if: inputs.arrivals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m tools.arrivals data
       - name: Collect
         env:
           DAYS: ${{ inputs.days }}
