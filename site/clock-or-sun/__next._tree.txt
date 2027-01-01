@@ -1,5 +1,5 @@
-:HL["/maalai-live/_next/static/chunks/2lqmjdub6iavd.css","style"]
+:HL["/maalai-live/_next/static/chunks/404_4_j_jr9m1.css","style"]
 :HC["/",""]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"clock-or-sun","h":96,"c":"$Q2"}]]
-0:{"b":"mVpldvBGsdO-O0iMUbDKW","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"xegpGxfJUksycPKl4eTpO","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

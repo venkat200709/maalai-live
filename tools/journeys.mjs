@@ -53,8 +53,8 @@ const site = given?.startsWith("http") ? {
 const { origin } = new URL(site.address);
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL });
 const problems = [];
-const NOW = /^(It is|The newest readings|No grid)/;
-const THEN = /^(It was|The evening peak was)/;
+const NOW = /^(Of the grids we read, it is|It is not|The newest readings|The evening peak was last|No grid)/;
+const THEN = /^(Of the grids we read, it was|It was not|The evening peak was in)/;
 async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...rest } = {}) {
 	const context = await browser.newContext({
 		viewport: {
@@ -116,7 +116,7 @@ const journeys = {
 		await page.getByRole("heading", { name: "No grid has a fresh reading now." }).waitFor();
 		await page.getByText(/^0 of \d+ grids are live/).waitFor();
 	},
-	async "the last 24 hours play, pause and end at now"() {
+	async "the last 24 hours play until most grids have no reading, and end at now"() {
 		const page = await open();
 		await flowers(page).first().waitFor();
 		await page.waitForTimeout(800);
@@ -130,7 +130,7 @@ const journeys = {
 		assert.ok(Math.abs(during - before) < .06 * before, `land ${before} still, ${during} playing`);
 		await page.getByRole("button", { name: "Watch the last 24 hours" }).waitFor({ timeout: 4e4 });
 		const lasted = Date.now() - began;
-		assert.ok(lasted > 19e3 && lasted < 26e3, `the day took ${lasted} ms`);
+		assert.ok(lasted > 12e3 && lasted < 26e3, `the day took ${lasted} ms`);
 		assert.match(await title(page), NOW);
 	},
 	async "a moment of the past has its own link"() {
@@ -185,7 +185,8 @@ const journeys = {
 		await page.getByText(/yearly figure is .* TWh in 20\d\d/).waitFor();
 		await page.getByLabel("Find a place").fill("Atlantis");
 		await page.keyboard.press("Enter");
-		await page.getByText("Not found").waitFor();
+		await page.getByText("We know no grid or country called Atlantis.").waitFor();
+		assert.equal(await page.getByRole("heading", { name: "Nigeria" }).count(), 0);
 	},
 	async "a region spreads its flowers and has its own link"() {
 		const page = await open();
@@ -224,7 +225,7 @@ const journeys = {
 		assert.ok(licences > 10);
 		await page.getByLabel("Find a country, grid or source").fill("denmark");
 		await page.getByText("Denmark West").waitFor();
-		assert.equal(await page.getByText("Uruguay").count(), 0);
+		assert.equal(await page.getByRole("listitem").filter({ hasText: "Uruguay" }).count(), 0);
 		const file = await page.request.get(`${site.address}/live/now.json`);
 		assert.ok((await file.json()).grids.length > 100);
 	},

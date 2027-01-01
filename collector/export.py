@@ -1,10 +1,11 @@
 import json
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from statistics import fmean
+from string import ascii_lowercase, digits
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -18,6 +19,8 @@ HISTORY = timedelta(days=36)
 USUAL = timedelta(days=30)
 COLLECTED_EVERY = 15
 LATE = 3
+LATE_MARK = "-"
+AGES = digits + ascii_lowercase
 SILENT = timedelta(hours=1)
 HOURS_A_YEAR = 8766
 
@@ -70,12 +73,28 @@ def is_live(grid: Grid, source: Source, latest: datetime | None, now: datetime) 
     return now - ended <= LATE * timedelta(minutes=max(source.interval_minutes, COLLECTED_EVERY))
 
 
+def live_then(rows: Iterable[Row], moments: Iterable[datetime], grid: Grid, source: Source) -> str:
+    waiting = deque(sorted(rows, key=lambda row: row["received_at"]))
+    newest: datetime | None = None
+    told = []
+    for moment in moments:
+        while waiting and waiting[0]["received_at"] <= moment:
+            measured_at: datetime = waiting.popleft()["measured_at"]
+            newest = measured_at if newest is None else max(newest, measured_at)
+        fresh = newest if is_live(grid, source, newest, moment) else None
+        told.append(AGES[(moment - binned(fresh)) // STEP] if fresh else LATE_MARK)
+    return "".join(told)
+
+
 def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now: datetime) -> dict[str, Any]:
     start = binned(now - HISTORY)
     by_grid: dict[str, list[Row]] = defaultdict(list)
     for row in store.readings.since(start):
         if row["flag"] == "ok":
             by_grid[row["grid"]].append(row)
+    first_visit = min((run["started_at"] for run in store.runs.since(start)), default=now)
+    half_hours = (start + STEP * slot for slot in range(int((now - start) / STEP) + 1))
+    watched = [moment for moment in half_hours if moment >= first_visit]
     records = []
     for grid in grids.values():
         rows = by_grid[grid.id]
@@ -91,6 +110,7 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
                 and {"measured_at": iso(latest["measured_at"]), "megawatts": latest["megawatts"]},
                 "rest": rest_dates(grid, start.astimezone(zone).date(), now.astimezone(zone).date()),
                 "series": series(rows, start, now, averaged, source.as_published),
+                "live_then": live_then(rows, watched, grid, source),
             }
         )
     used = {grid.source for grid in grids.values()}
@@ -98,6 +118,7 @@ def world(store: Store, sources: dict[str, Source], grids: dict[str, Grid], now:
         "generated_at": iso(now),
         "start": iso(start),
         "step_minutes": 30,
+        "watched_from": iso(watched[0]) if watched else None,
         "sources": {
             key: asdict(source) | {"credit": source.credit.replace("{month}", f"{now:%b %Y}")}
             for key, source in sources.items()
