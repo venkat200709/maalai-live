@@ -1,31 +1,31 @@
+import base64
 import json
+import os
 import re
-import subprocess
 import sys
 from io import BytesIO
 from pathlib import Path
 
+import httpx
 import pyarrow.parquet as pq
 
 from collector.store import READINGS, Row, Store
+from collector.web import Web
 
-REPOSITORY = "repos/venkat200709/maalai-live"
+REPOSITORY = "https://api.github.com/repos/venkat200709/maalai-live"
+GITHUB = Web(
+    httpx.Client(
+        headers={"Authorization": f"Bearer {os.environ.get('GH_TOKEN', '')}"},
+        follow_redirects=True,
+        timeout=60,
+    )
+)
 CURRENT = "readings/current.parquet"
 SNAPSHOT = re.compile(r"(?:BASE: |saved as )([0-9a-f]{40})")
 
 
-def ask(path: str, *options: str) -> bytes:
-    return subprocess.run(
-        ["gh", "api", *options, f"{REPOSITORY}/{path}"], check=True, capture_output=True
-    ).stdout
-
-
-def log(job: int) -> str:
-    try:
-        return ask(f"actions/jobs/{job}/logs").decode()
-    except subprocess.CalledProcessError as error:
-        print(f"no log of job {job}: {error.stderr.decode().strip()}")
-        return ""
+def ask(path: str) -> bytes:
+    return GITHUB.get(f"{REPOSITORY}/{path}").body
 
 
 def snapshots() -> set[str]:
@@ -37,7 +37,7 @@ def snapshots() -> set[str]:
                 continue
             for job in json.loads(ask(f"actions/runs/{run['id']}/jobs"))["jobs"]:
                 if job["name"] == "collect":
-                    found.update(SNAPSHOT.findall(log(job["id"])))
+                    found.update(SNAPSHOT.findall(ask(f"actions/jobs/{job['id']}/logs").decode()))
     return found
 
 
@@ -59,7 +59,7 @@ def main() -> None:
     readings = Store(Path(sys.argv[1])).readings
     older = [
         pq.read_table(
-            BytesIO(ask(f"contents/{CURRENT}?ref={snapshot}", "-H", "Accept: application/vnd.github.raw")),
+            BytesIO(base64.b64decode(json.loads(ask(f"contents/{CURRENT}?ref={snapshot}"))["content"])),
             schema=READINGS,
         ).to_pylist()
         for snapshot in sorted(snapshots())
