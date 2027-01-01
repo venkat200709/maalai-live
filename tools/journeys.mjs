@@ -55,7 +55,7 @@ const { origin } = new URL(site.address);
 const browser = await kind.launch({ channel: process.env.BROWSER_CHANNEL || void 0 });
 const problems = [];
 const walking = new AsyncLocalStorage();
-const NOW = /^(Of the grids we read, it is|It is not|The newest readings|The evening peak was last|No grid)/;
+const NOW = /^(Of the grids we read, it is|It is not|The newest readings|Of the grids we can judge, the last|No grid)/;
 const THEN = /^(Of the grids we read, it was|It was not|The evening peak was in)/;
 async function open(path = "/", { width = 1440, height = 1e3, fresh = false, ...rest } = {}) {
 	const context = await browser.newContext({
@@ -83,14 +83,14 @@ const sampled = async (page) => {
 	await page.getByRole("button", { name: "Look at a sample home" }).click();
 	await page.getByText("Close this file").waitFor();
 };
-const meter = (days, kwh) => {
+const meter = (days, kwh, used = "Verbrauch (kWh)") => {
 	const rows = Array.from({ length: days * 24 }, (_, step) => {
 		const at = new Date(Date.UTC(2026, 0, 5, step));
 		const [date, time] = at.toISOString().split(/[T.]/);
 		const [year, month, day] = date.split("-");
 		return `${day}/${month}/${year} ${time.slice(0, 5)};${kwh(at.getUTCHours()).replace(".", ",")}`;
 	});
-	return Buffer.from(["Datum Uhrzeit;Verbrauch (kWh)", ...rows].join("\r\n"));
+	return Buffer.from([`Datum Uhrzeit;${used}`, ...rows].join("\r\n"));
 };
 const pictured = async (page, button) => {
 	const [file] = await Promise.all([page.waitForEvent("download"), button.click()]);
@@ -299,18 +299,60 @@ const journeys = {
 		await sampled(page);
 		assert.match(await title(page), /^Your evening peaks at \d\d:\d\d, with \d+\.\d kW\.$/);
 		await page.getByText(/of the [\d,]+ London homes that used about as much as you/).waitFor();
-		const before = await page.getByText(/^The top of the evening (falls|rises|stays)/).first().innerText();
+		const before = await page.getByText(/^Over all \d+ days, the top of the evening (falls|rises|stays)/).first().innerText();
+		await page.getByText(/In this home a separate meter knows: it really ran then on \d+ of the \d+\./).waitFor();
 		await page.getByRole("slider", { name: "Move it to" }).focus();
 		for (let step = 0; step < 12; step++) await page.keyboard.press("ArrowRight");
 		await page.getByLabel("Weekends").check();
 		await page.getByLabel("My own").check();
 		await page.getByLabel("kW", { exact: true }).fill("0.3");
-		await page.getByText(/^The top of the evening|^On none of these days/).first().waitFor();
+		await page.getByText(/^Over all|^On none of these days/).first().waitFor();
 		assert.ok(before.length > 20);
 		await page.getByText("The average day as a table").click();
 		assert.equal(await page.locator("tbody tr").count(), 48);
 		await page.getByRole("button", { name: "Close this file" }).click();
 		await page.getByRole("button", { name: "Open your file" }).waitFor();
+	},
+	async "a guess stands beside the headline, and a choice that cannot be right is refused"() {
+		const page = await open("/your-home");
+		await page.waitForLoadState("networkidle");
+		const lines = Array.from({ length: 672 }, (_, step) => {
+			const at = new Date(Date.UTC(2026, 0, 5, step));
+			return `${at.toISOString()},${at.getUTCHours() === 20 ? 1500 : 250}`;
+		});
+		const buffer = Buffer.from(["time,value", ...lines].join("\n"));
+		await page.getByLabel("Smart-meter file").setInputFiles({
+			name: "guess.csv",
+			mimeType: "text/csv",
+			buffer
+		});
+		await page.getByText(/^The file does not say the unit/).waitFor();
+		await page.getByText(/read them by the clock of this device/).waitFor();
+		const said = await title(page);
+		await page.getByLabel("Clock of").selectOption("Pacific/Auckland");
+		await page.getByText(/by the clock of Pacific\/Auckland/).waitFor();
+		assert.notEqual(await title(page), said);
+		await page.getByLabel("Its numbers are").selectOption("kWh");
+		await page.getByText(/^We kept the earlier choice\. Read like this, the file would mean 1,500 kW/).waitFor();
+		assert.equal(await page.getByLabel("Its numbers are").inputValue(), "Wh");
+		await page.getByText(/^The rules behind these numbers/).click();
+		await page.getByText(/We do not know your holidays/).waitFor();
+	},
+	async "a home that gives power back is told so, and a file of something else is refused"() {
+		const page = await open("/your-home");
+		await page.waitForLoadState("networkidle");
+		const file = (used, kwh) => page.getByLabel("Smart-meter file").setInputFiles({
+			name: "meter.csv",
+			mimeType: "text/csv",
+			buffer: meter(28, kwh, used)
+		});
+		await file("Net (kWh)", (hour) => hour === 12 ? "-0.800" : "0.250");
+		await page.getByText(/At times your home gives power back/).waitFor();
+		await file("Current (A)", () => "2.100");
+		await page.getByRole("heading", {
+			level: 1,
+			name: /called “Current \(A\)”/
+		}).waitFor();
 	},
 	async "a file of your own is read with the connection switched off, and nothing is sent"() {
 		const page = await open("/your-home");

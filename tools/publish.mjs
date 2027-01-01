@@ -531,6 +531,11 @@ function nextEvening(states) {
 	const coming = states.filter(({ hours }) => hours !== null && hours < 0).sort((a, b) => (b.hours ?? 0) - (a.hours ?? 0))[0];
 	return coming ? `Next of our grids is ${the(short(coming))}, where the sun sets in ${lasting(coming.hours ?? 0)}.` : "";
 }
+function learningWords(states, homes) {
+	const waiting = sorted(states).current.filter(({ learning }) => learning);
+	if (waiting.length === 0) return "";
+	return ` Not judged yet: ${placesWords(waiting.slice(0, 2), homes, waiting.length - 2)}, whose usual evening we still learn.`;
+}
 function headline(states, homes, now, kept, last) {
 	const { current, evenings, peaks } = sorted(states);
 	const evening = eveningWords(states, homes);
@@ -554,9 +559,10 @@ function headline(states, homes, now, kept, last) {
 		title: told,
 		detail: nextEvening(states)
 	};
+	const then = evening || `${told} ${nextEvening(states)}`;
 	return {
-		title: `The evening peak was last in ${peakPlaces(last.homes, homes)}, at ${utc(last.moment).slice(0, 9)}.`,
-		detail: `No live flower is pink now. ${told} ${nextEvening(states)} Last means the last half hour in which at least ${percent(LARGE)} of a country's demand was at its peak.`
+		title: `Of the grids we can judge, the last evening peak was in ${peakPlaces(last.homes, homes)}, at ${utc(last.moment).slice(0, 9)}.`,
+		detail: `No live flower is pink now.${learningWords(states, homes)} ${then} Last means the last half hour in which at least ${percent(LARGE)} of a country's demand was at its peak.`
 	};
 }
 const neverLive = ({ live_ever }) => live_ever === false;
