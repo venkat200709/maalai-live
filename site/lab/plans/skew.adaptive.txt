@@ -1,0 +1,52 @@
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 4
+   +- *(7) Sort [band#10 ASC NULLS FIRST], true, 0
+      +- AQEShuffleRead coalesced
+         +- ShuffleQueryStage 3
+            +- Exchange rangepartitioning(band#10 ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=492]
+               +- *(6) HashAggregate(keys=[band#10], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[band#10, readings#13L, kwh#14])
+                  +- AQEShuffleRead coalesced
+                     +- ShuffleQueryStage 2
+                        +- Exchange hashpartitioning(band#10, 32), ENSURE_REQUIREMENTS, [plan_id=449]
+                           +- *(5) HashAggregate(keys=[band#10], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[band#10, count#605L, sum#606, isEmpty#607])
+                              +- *(5) Project [kwh#3, band#10]
+                                 +- *(5) SortMergeJoin(skew=true) [starts_at#5], [starts_at#9], LeftOuter
+                                    :- *(3) Sort [starts_at#5 ASC NULLS FIRST], false, 0
+                                    :  +- AQEShuffleRead coalesced and skewed
+                                    :     +- ShuffleQueryStage 0
+                                    :        +- Exchange hashpartitioning(starts_at#5, 32), ENSURE_REQUIREMENTS, [plan_id=272]
+                                    :           +- *(1) Project [CASE WHEN (tariff#1 = Std) THEN 1970-01-01 00:00:00 ELSE read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND END AS starts_at#5, kwh#3]
+                                    :              +- *(1) Filter ((isnotnull(read_at#2) AND (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND >= 2013-01-01 00:00:00)) AND (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND < 2014-01-01 00:00:00))
+                                    :                 +- *(1) ColumnarToRow
+                                    :                    +- FileScan parquet [tariff#1,read_at#2,kwh#3] Batched: true, DataFilters: [isnotnull(read_at#2), (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND >= 2013-01-01 00:00:00),..., Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/nothing], PartitionFilters: [], PushedFilters: [IsNotNull(read_at)], ReadSchema: struct<tariff:string,read_at:timestamp,kwh:double>
+                                    +- *(4) Sort [starts_at#9 ASC NULLS FIRST], false, 0
+                                       +- AQEShuffleRead coalesced
+                                          +- ShuffleQueryStage 1
+                                             +- Exchange hashpartitioning(starts_at#9, 32), ENSURE_REQUIREMENTS, [plan_id=293]
+                                                +- *(2) Union
+                                                   :- *(2) Filter isnotnull(starts_at#9)
+                                                   :  +- *(2) ColumnarToRow
+                                                   :     +- FileScan parquet [starts_at#9,band#10] Batched: true, DataFilters: [isnotnull(starts_at#9)], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lake/silver/london_prices], PartitionFilters: [], PushedFilters: [IsNotNull(starts_at)], ReadSchema: struct<starts_at:timestamp,band:string>
+                                                   +- *(2) Project [1970-01-01 00:00:00 AS starts_at#7, one price AS band#8]
+                                                      +- *(2) Range (0, 1, step=1, splits=4)
++- == Initial Plan ==
+   Sort [band#10 ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(band#10 ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=227]
+      +- HashAggregate(keys=[band#10], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[band#10, readings#13L, kwh#14])
+         +- Exchange hashpartitioning(band#10, 32), ENSURE_REQUIREMENTS, [plan_id=224]
+            +- HashAggregate(keys=[band#10], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[band#10, count#605L, sum#606, isEmpty#607])
+               +- Project [kwh#3, band#10]
+                  +- SortMergeJoin [starts_at#5], [starts_at#9], LeftOuter
+                     :- Sort [starts_at#5 ASC NULLS FIRST], false, 0
+                     :  +- Exchange hashpartitioning(starts_at#5, 32), ENSURE_REQUIREMENTS, [plan_id=216]
+                     :     +- Project [CASE WHEN (tariff#1 = Std) THEN 1970-01-01 00:00:00 ELSE read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND END AS starts_at#5, kwh#3]
+                     :        +- Filter ((isnotnull(read_at#2) AND (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND >= 2013-01-01 00:00:00)) AND (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND < 2014-01-01 00:00:00))
+                     :           +- FileScan parquet [tariff#1,read_at#2,kwh#3] Batched: true, DataFilters: [isnotnull(read_at#2), (read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND >= 2013-01-01 00:00:00),..., Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/nothing], PartitionFilters: [], PushedFilters: [IsNotNull(read_at)], ReadSchema: struct<tariff:string,read_at:timestamp,kwh:double>
+                     +- Sort [starts_at#9 ASC NULLS FIRST], false, 0
+                        +- Exchange hashpartitioning(starts_at#9, 32), ENSURE_REQUIREMENTS, [plan_id=217]
+                           +- Union
+                              :- Filter isnotnull(starts_at#9)
+                              :  +- FileScan parquet [starts_at#9,band#10] Batched: true, DataFilters: [isnotnull(starts_at#9)], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lake/silver/london_prices], PartitionFilters: [], PushedFilters: [IsNotNull(starts_at)], ReadSchema: struct<starts_at:timestamp,band:string>
+                              +- Project [1970-01-01 00:00:00 AS starts_at#7, one price AS band#8]
+                                 +- Range (0, 1, step=1, splits=4)

@@ -1,0 +1,48 @@
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 5
+   +- *(8) Sort [degree#20L ASC NULLS FIRST], true, 0
+      +- AQEShuffleRead coalesced
+         +- ShuffleQueryStage 4
+            +- Exchange rangepartitioning(degree#20L ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=477]
+               +- *(7) HashAggregate(keys=[_groupingexpression#29L], functions=[sum(readings#14L), sum(kwh#15)], output=[degree#20L, readings#21L, kwh#22])
+                  +- AQEShuffleRead coalesced
+                     +- ShuffleQueryStage 3
+                        +- Exchange hashpartitioning(_groupingexpression#29L, 32), ENSURE_REQUIREMENTS, [plan_id=435]
+                           +- *(6) HashAggregate(keys=[_groupingexpression#29L], functions=[partial_sum(readings#14L), partial_sum(kwh#15)], output=[_groupingexpression#29L, sum#524L, sum#525, isEmpty#526])
+                              +- *(6) Project [readings#14L, kwh#15, FLOOR(temperature#6) AS _groupingexpression#29L]
+                                 +- SortMergeAsOfJoin [cast(read_at#2 as date)], [cast(measured_at#5 as date)], [read_at#2], [measured_at#5], (read_at#2 >= measured_at#5), (read_at#2 - measured_at#5), LeftOuter
+                                    :- *(4) Sort [cast(read_at#2 as date) ASC NULLS FIRST, read_at#2 ASC NULLS FIRST], false, 0
+                                    :  +- AQEShuffleRead coalesced
+                                    :     +- ShuffleQueryStage 2
+                                    :        +- Exchange hashpartitioning(cast(read_at#2 as date), 32), ENSURE_REQUIREMENTS, [plan_id=355]
+                                    :           +- *(3) HashAggregate(keys=[read_at#2], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[read_at#2, readings#14L, kwh#15])
+                                    :              +- AQEShuffleRead coalesced
+                                    :                 +- ShuffleQueryStage 0
+                                    :                    +- Exchange hashpartitioning(read_at#2, 32), ENSURE_REQUIREMENTS, [plan_id=233]
+                                    :                       +- *(1) HashAggregate(keys=[read_at#2], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[read_at#2, count#530L, sum#531, isEmpty#532])
+                                    :                          +- *(1) ColumnarToRow
+                                    :                             +- FileScan parquet [read_at#2,kwh#3] Batched: true, DataFilters: [], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/nothing], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<read_at:timestamp,kwh:double>
+                                    +- *(5) Sort [cast(measured_at#5 as date) ASC NULLS FIRST, measured_at#5 ASC NULLS FIRST], false, 0
+                                       +- AQEShuffleRead coalesced
+                                          +- ShuffleQueryStage 1
+                                             +- Exchange hashpartitioning(cast(measured_at#5 as date), 32), ENSURE_REQUIREMENTS, [plan_id=250]
+                                                +- *(2) ColumnarToRow
+                                                   +- FileScan parquet [measured_at#5,temperature#6] Batched: true, DataFilters: [], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lake/silver/london_weather], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<measured_at:timestamp,temperature:double>
++- == Initial Plan ==
+   Sort [degree#20L ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(degree#20L ASC NULLS FIRST, 32), ENSURE_REQUIREMENTS, [plan_id=192]
+      +- HashAggregate(keys=[_groupingexpression#29L], functions=[sum(readings#14L), sum(kwh#15)], output=[degree#20L, readings#21L, kwh#22])
+         +- Exchange hashpartitioning(_groupingexpression#29L, 32), ENSURE_REQUIREMENTS, [plan_id=189]
+            +- HashAggregate(keys=[_groupingexpression#29L], functions=[partial_sum(readings#14L), partial_sum(kwh#15)], output=[_groupingexpression#29L, sum#524L, sum#525, isEmpty#526])
+               +- Project [readings#14L, kwh#15, FLOOR(temperature#6) AS _groupingexpression#29L]
+                  +- SortMergeAsOfJoin [cast(read_at#2 as date)], [cast(measured_at#5 as date)], [read_at#2], [measured_at#5], (read_at#2 >= measured_at#5), (read_at#2 - measured_at#5), LeftOuter
+                     :- Sort [cast(read_at#2 as date) ASC NULLS FIRST, read_at#2 ASC NULLS FIRST], false, 0
+                     :  +- Exchange hashpartitioning(cast(read_at#2 as date), 32), ENSURE_REQUIREMENTS, [plan_id=181]
+                     :     +- HashAggregate(keys=[read_at#2], functions=[count(1), sum(cast(kwh#3 as decimal(18,6)))], output=[read_at#2, readings#14L, kwh#15])
+                     :        +- Exchange hashpartitioning(read_at#2, 32), ENSURE_REQUIREMENTS, [plan_id=178]
+                     :           +- HashAggregate(keys=[read_at#2], functions=[partial_count(1), partial_sum(cast(kwh#3 as decimal(18,6)))], output=[read_at#2, count#530L, sum#531, isEmpty#532])
+                     :              +- FileScan parquet [read_at#2,kwh#3] Batched: true, DataFilters: [], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/nothing], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<read_at:timestamp,kwh:double>
+                     +- Sort [cast(measured_at#5 as date) ASC NULLS FIRST, measured_at#5 ASC NULLS FIRST], false, 0
+                        +- Exchange hashpartitioning(cast(measured_at#5 as date), 32), ENSURE_REQUIREMENTS, [plan_id=182]
+                           +- FileScan parquet [measured_at#5,temperature#6] Batched: true, DataFilters: [], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lake/silver/london_weather], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<measured_at:timestamp,temperature:double>

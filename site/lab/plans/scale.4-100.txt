@@ -1,0 +1,24 @@
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 2
+   +- *(3) HashAggregate(keys=[], functions=[count(1), sum(cast(kwh#7 as decimal(18,6)))], output=[readings#14L, kwh#15])
+      +- ShuffleQueryStage 1
+         +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=155]
+            +- *(2) HashAggregate(keys=[], functions=[partial_count(1), partial_sum(cast(kwh#7 as decimal(18,6)))], output=[count#291L, sum#292, isEmpty#293])
+               +- *(2) HashAggregate(keys=[home#0, _groupingexpression#21], functions=[max(kwh#3)], output=[kwh#7])
+                  +- AQEShuffleRead coalesced
+                     +- ShuffleQueryStage 0
+                        +- Exchange hashpartitioning(home#0, _groupingexpression#21, 32), ENSURE_REQUIREMENTS, [plan_id=118]
+                           +- *(1) HashAggregate(keys=[home#0, _groupingexpression#21], functions=[partial_max(kwh#3)], output=[home#0, _groupingexpression#21, max#295])
+                              +- *(1) Project [home#0, kwh#3, cast(read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND as date) AS _groupingexpression#21]
+                                 +- *(1) ColumnarToRow
+                                    +- FileScan parquet [home#0,read_at#2,kwh#3,tenth#4] Batched: true, DataFilters: [], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/tenth], PartitionFilters: [isnotnull(tenth#4), (tenth#4 < 10)], PushedFilters: [], ReadSchema: struct<home:string,read_at:timestamp,kwh:double>
++- == Initial Plan ==
+   HashAggregate(keys=[], functions=[count(1), sum(cast(kwh#7 as decimal(18,6)))], output=[readings#14L, kwh#15])
+   +- Exchange SinglePartition, ENSURE_REQUIREMENTS, [plan_id=93]
+      +- HashAggregate(keys=[], functions=[partial_count(1), partial_sum(cast(kwh#7 as decimal(18,6)))], output=[count#291L, sum#292, isEmpty#293])
+         +- HashAggregate(keys=[home#0, _groupingexpression#21], functions=[max(kwh#3)], output=[kwh#7])
+            +- Exchange hashpartitioning(home#0, _groupingexpression#21, 32), ENSURE_REQUIREMENTS, [plan_id=89]
+               +- HashAggregate(keys=[home#0, _groupingexpression#21], functions=[partial_max(kwh#3)], output=[home#0, _groupingexpression#21, max#295])
+                  +- Project [home#0, kwh#3, cast(read_at#2 + INTERVAL '-0 00:30:00' DAY TO SECOND as date) AS _groupingexpression#21]
+                     +- FileScan parquet [home#0,read_at#2,kwh#3,tenth#4] Batched: true, DataFilters: [], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[file:/data/lab/tenth], PartitionFilters: [isnotnull(tenth#4), (tenth#4 < 10)], PushedFilters: [], ReadSchema: struct<home:string,read_at:timestamp,kwh:double>
